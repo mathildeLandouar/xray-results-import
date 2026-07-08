@@ -1,0 +1,29 @@
+# Secrets & environnements
+.env
+.env.*
+
+# Real test data (peut contenir clés TOTEX + résultats)
+*.real.csv
+*.real.xml
+*.real.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Legacy scripts : garder les .sh, exclure les gros logs / archives / binaires
+legacy_scripts/**/*.txt
+legacy_scripts/**/*.zip
+legacy_scripts/**/*.bin
+legacy_scripts/**/logs/
+
+# IDE / éditeurs
+.claude/
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1 @@
+ping -i 30 8.8.8.8 | while read pong; do echo "$(date): $pong"; done | tee pings.txt

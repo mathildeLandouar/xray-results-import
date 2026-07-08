@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="device-boot" tests="2" failures="1" errors="0" skipped="0">
+  <testcase name="TOTEX-2587" classname="device.boot.DeviceBootTest" time="3.21"/>
+  <testcase name="TOTEX-2588" classname="device.boot.NetworkInitTest" time="5.14">
+    <failure message="DHCP lease not acquired within 5s">timeout waiting for IP at /sys/class/net/eth0</failure>
+  </testcase>
+</testsuite>

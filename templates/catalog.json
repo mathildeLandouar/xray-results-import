@@ -1,0 +1,32 @@
+{
+  "summary": "TODO — campaign name (e.g. SDK Android non-regression)",
+  "project": "TOTEX",
+  "devices": {
+    "axio4_t1": {
+      "label": "Axio4 test bench #1",
+      "type": "android",
+      "model": "axio4",
+      "host": "10.42.0.118",
+      "adb_port": 5555,
+      "api_port": 8200
+    }
+  },
+  "tests": [
+    {
+      "key": "TOTEX-XXXX",
+      "name": "Replace with the manual test name",
+      "tags": ["non-reg"],
+      "type": "manual",
+      "applies_to": ["axio4_t1"],
+      "instructions": "Step 1: ...\nStep 2: ...\nExpected: ..."
+    },
+    {
+      "key": "TOTEX-YYYY",
+      "name": "Replace with the auto test name",
+      "tags": ["non-reg"],
+      "type": "auto",
+      "check": "check_kernel_version",
+      "applies_to": ["axio4_t1"]
+    }
+  ]
+}
