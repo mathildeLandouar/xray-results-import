@@ -132,7 +132,7 @@ class BootlogAndSymlinkTests(unittest.TestCase):
         )
 
     def test_symlinks(self):
-        base = {"ls -1 /dev/pkn_links/serial": "console\ngps\nmodem_at\n", "for f in": ""}
+        base = {"ls /dev/pkn_links/serial": "console\ngps\nmodem_at\n", "for f in": ""}
         self.assertEqual(dc.run_check("check_serial_symlinks", FakeLinux(base))[0], "PASSED")
         status, comment = dc.run_check("check_serial_symlinks", FakeLinux(base), {"expected": ["console", "barcode"]})
         self.assertEqual(status, "FAILED")
@@ -143,7 +143,7 @@ class BootlogAndSymlinkTests(unittest.TestCase):
         self.assertEqual(status, "FAILED")
         self.assertIn("dangling", comment)
         self.assertEqual(
-            dc.run_check("check_serial_symlinks", FakeLinux({"ls -1 /dev/pkn_links/serial": (2, "", "nope")}))[0],
+            dc.run_check("check_serial_symlinks", FakeLinux({"ls /dev/pkn_links/serial": (2, "", "nope")}))[0],
             "FAILED",
         )
 
@@ -349,6 +349,137 @@ class Axio2KernelTests(unittest.TestCase):
 
     def test_dallas_eeprom_runs_on_android(self):
         self.assertIn("android", dc.check_kinds("check_dallas_eeprom_read"))
+
+
+class NewHardwareChecksTests(unittest.TestCase):
+    def test_audio(self):
+        cards = "0 [SGTL5000Card]: simple-card\n  SGTL5000-Card\n==\ncontrolC0\npcmC0D0c\npcmC0D0p\ntimer\n"
+        self.assertEqual(dc.check_audio_devices(FakeLinux({"cat /proc/asound/cards": cards}))[0], "PASSED")
+        no_play = "0 [X]: y\n==\ncontrolC0\npcmC0D0c\n"
+        self.assertEqual(dc.check_audio_devices(FakeLinux({"cat /proc/asound/cards": no_play}))[0], "FAILED")
+        self.assertEqual(dc.check_audio_devices(FakeLinux({"cat /proc/asound/cards": "==\n"}))[0], "FAILED")
+
+    def test_backlight_restores_original(self):
+        class D(FakeLinux):
+            def __init__(self):
+                super().__init__({"ls /sys/class/backlight": "main_backlight\n"})
+                self.value = "63"
+            def shell(self, cmd, timeout=30):
+                self.calls.append(cmd)
+                if cmd.startswith("ls /sys/class/backlight"):
+                    return 0, "main_backlight\n", ""
+                if cmd.startswith("echo"):
+                    self.value = cmd.split()[1]
+                    return 0, "", ""
+                if cmd.endswith("/brightness"):
+                    return 0, self.value + "\n", ""
+                return 0, f"{self.value}\n127\n", ""
+        d = D()
+        self.assertEqual(dc.check_backlight_sysfs(d)[0], "PASSED")
+        self.assertEqual(d.value, "63")
+
+    def test_rtc_write_readback(self):
+        ok = FakeLinux({"busybox hwclock -w -u": "rc=0\n", "cat /sys/class/rtc/rtc0/since_epoch": "1000\n1001\n"})
+        self.assertEqual(dc.check_rtc_write_readback(ok)[0], "PASSED")
+        off = FakeLinux({"busybox hwclock -w -u": "rc=0\n", "cat /sys/class/rtc/rtc0/since_epoch": "1000\n4600\n"})
+        self.assertEqual(dc.check_rtc_write_readback(off)[0], "FAILED")
+        bad = FakeLinux({"busybox hwclock -w -u": "rc=1\n"})
+        self.assertEqual(dc.check_rtc_write_readback(bad)[0], "FAILED")
+
+    def test_power_supply(self):
+        d = FakeLinux({"cat /sys/class/power_supply/battery/type": "Battery\n",
+                       "cat /sys/class/power_supply/battery/capacity": "50\nCharging\n"})
+        self.assertEqual(dc.check_power_supply(d)[0], "PASSED")
+        d = FakeLinux({"cat /sys/class/power_supply/battery/type": "Battery\n",
+                       "cat /sys/class/power_supply/battery/capacity": "150\nFull\n"})
+        self.assertEqual(dc.check_power_supply(d)[0], "FAILED")
+        self.assertEqual(dc.check_power_supply(FakeLinux())[0], "FAILED")
+
+    def test_processes_and_alarms(self):
+        d = FakeLinux({"ps": "root 1 /system/xbin/pkn_command_server\nu0 2 com.parkeon.base\n"})
+        self.assertEqual(dc.check_processes_running(d, {"processes": ["pkn_command_server", "com.parkeon.base"]})[0], "PASSED")
+        status, comment = dc.check_processes_running(d, {"processes": ["com.parkeon.card"]})
+        self.assertEqual(status, "FAILED")
+        self.assertIn("com.parkeon.card", comment)
+
+    def test_dmesg_contains(self):
+        d = FakeLinux({"(dmesg; cat /dev/pkn_bootlog": "atmel_mxt_ts 0-004a: Using DT\n"})
+        self.assertEqual(dc.check_dmesg_contains(d, {"patterns": ["atmel_mxt_ts"]})[0], "PASSED")
+        self.assertEqual(dc.check_dmesg_contains(FakeLinux({"(dmesg;": ""}), {"patterns": ["clrc663"]})[0], "FAILED")
+
+    def test_storage_partitions(self):
+        out = 'mtd0: 00008000 00001000 "module-fram-user"\n==\nmajor minor #blocks name\n 179 0 3918848 mmcblk0\n 179 8 2386944 mmcblk0p8\n'
+        d = FakeLinux({"cat /proc/mtd": out})
+        self.assertEqual(dc.check_storage_partitions(d, {"mtd": ["module-fram-user"], "block": ["mmcblk0p8"]})[0], "PASSED")
+        self.assertEqual(dc.check_storage_partitions(d, {"mtd": ["nope"]})[0], "FAILED")
+
+    def test_leds(self):
+        d = FakeLinux({"ls /sys/class/leds": "a\nb\n", "for l in /sys/class/leds": ""})
+        self.assertEqual(dc.check_leds_sysfs(d, {"min_count": 2})[0], "PASSED")
+        self.assertEqual(dc.check_leds_sysfs(d, {"min_count": 5})[0], "FAILED")
+        self.assertEqual(dc.check_leds_sysfs(d, {"required": ["zzz"]})[0], "FAILED")
+
+
+class ReportTests(unittest.TestCase):
+    TESTS = [{"key": "A-1", "name": "First | test", "tags": ["x"], "description": "d <b>"},
+             {"key": "A-2", "name": "Second", "tags": ["y"]}]
+    RESULTS = {
+        "A-2": {"status": "FAILED", "comment": "boom <script>", "start": "2026-12-04T10:00:00+0000", "finish": "2026-12-04T10:00:30+0000"},
+        "A-1": {"status": "PASSED", "comment": "ok", "start": "2026-12-04T10:00:30+0000", "finish": "2026-12-04T10:00:31+0000"},
+    }
+
+    def test_rows_follow_catalog_order_and_durations(self):
+        import report
+        rows = report.build_rows(self.RESULTS, self.TESTS)
+        self.assertEqual([r["key"] for r in rows], ["A-1", "A-2"])
+        self.assertEqual(rows[1]["duration_s"], 30.0)
+
+    def test_write_reports(self):
+        import tempfile, report
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = report.write_reports(self.RESULTS, self.TESTS, Path(tmp), campaign="C", device_key="axio 2",
+                                          device_info={"label": "Axio2", "host": "1.2.3.4", "kernel": "5.4"})
+            names = {p.name for p in folder.iterdir()}
+            self.assertEqual(names, {"report.html", "report.md", "results.json", "results.csv"})
+            page = (folder / "report.html").read_text(encoding="utf-8")
+            self.assertNotIn("<script>", page)          # comments are escaped
+            self.assertIn("&lt;script&gt;", page)
+            data = json.loads((folder / "results.json").read_text(encoding="utf-8"))
+            self.assertEqual(data["summary"]["verdict"], "FAILED")
+            self.assertEqual(data["summary"]["pass_rate"], 50.0)
+            md = (folder / "report.md").read_text(encoding="utf-8")
+            self.assertIn("## Failures", md)
+            self.assertIn("First \\| test", md)
+
+    def test_collect_device_info_never_raises(self):
+        import report
+        class Down(FakeLinux):
+            def shell(self, cmd, timeout=30):
+                raise OSError("link down")
+        self.assertEqual(report.collect_device_info(Down())["host"], "127.0.0.1")
+
+
+class ManualCatalogTests(unittest.TestCase):
+    def test_manual_catalog_is_not_runnable_and_complete(self):
+        man = json.loads((ROOT / "manual_tests" / "catalog_manual.json").read_text(encoding="utf-8"))
+        auto = json.loads((ROOT / "examples" / "catalog.json").read_text(encoding="utf-8"))
+        self.assertIs(man["runnable"], False)
+        self.assertTrue(man["tests"])
+        auto_keys = {t["key"] for t in auto["tests"]}
+        for t in man["tests"]:
+            self.assertEqual(t["type"], "manual")
+            self.assertTrue(t["why_manual"])
+            for k in t["automated_partially_by"]:
+                self.assertIn(k, auto_keys, f"{t['key']} points to unknown automatic test {k}")
+        self.assertFalse([t for t in auto["tests"] if t["type"] == "manual"], "manual tests must live in manual_tests/")
+
+    def test_runner_refuses_manual_catalog(self):
+        import subprocess
+        r = subprocess.run([sys.executable, str(ROOT / "run_tests.py"), "--catalog",
+                            str(ROOT / "manual_tests" / "catalog_manual.json"), "--device", "axio2"],
+                           capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("not runnable", r.stderr)
 
 
 class FactoryAndCatalogTests(unittest.TestCase):

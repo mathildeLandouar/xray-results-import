@@ -31,3 +31,4 @@ legacy_scripts/**/logs/
 # OS
 .DS_Store
 Thumbs.db
+reports/

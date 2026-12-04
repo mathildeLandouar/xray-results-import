@@ -954,7 +954,7 @@ def check_serial_symlinks(device: Device, params: dict | None = None) -> tuple[s
     varies per device model, so without it only existence/integrity is checked.
     """
     base = "/dev/pkn_links/serial"
-    rc, out, err = device.shell(f"ls -1 {base}", timeout=10)
+    rc, out, err = device.shell(f"ls {base}", timeout=10)
     names = [n.strip() for n in out.splitlines() if n.strip()]
     if rc != 0 or not names:
         return "FAILED", f"cannot list {base}: rc={rc} {err.strip()[:200]}"
@@ -1384,6 +1384,222 @@ def check_gpio_inputs_readable(device: Device, params: dict | None = None) -> tu
     return "PASSED", "GPIO inputs readable: " + ", ".join(values)
 
 
+# ─── Hardware / platform checks (ex-manual tests that need no human) ──
+
+
+def check_audio_devices(device: Device, params: dict | None = None) -> tuple[str, str]:
+    """An ALSA sound card is registered with a playback and a capture PCM.
+
+    Covers the detection half of the manual "Sound" tests (the audible part needs
+    a human). params.min_cards (default 1).
+    """
+    minimum = int((params or {}).get("min_cards", 1))
+    rc, out, _ = device.shell("cat /proc/asound/cards; echo ==; ls /dev/snd", timeout=10)
+    cards_txt, _, nodes_txt = out.partition("==")
+    cards = [l.strip() for l in cards_txt.splitlines() if l.strip() and l.strip()[0].isdigit()]
+    nodes = nodes_txt.split()
+    playback = [n for n in nodes if n.startswith("pcm") and n.endswith("p")]
+    capture = [n for n in nodes if n.startswith("pcm") and n.endswith("c")]
+    if rc != 0 or len(cards) < minimum:
+        return "FAILED", f"{len(cards)} ALSA card(s) (< {minimum}): {cards_txt.strip()[:120]!r}"
+    if not playback:
+        return "FAILED", f"card {cards[0]} registered but no PCM playback node in /dev/snd ({' '.join(nodes)})"
+    if not capture:
+        return "FAILED", f"card {cards[0]} registered but no PCM capture node in /dev/snd ({' '.join(nodes)})"
+    return "PASSED", f"{len(cards)} sound card(s): {cards[0]}; playback {' '.join(playback)}, capture {' '.join(capture)}"
+
+
+def check_backlight_sysfs(device: Device, params: dict | None = None) -> tuple[str, str]:
+    """Backlight sysfs node accepts a value and reads it back; the original is restored.
+
+    params.node (default: first entry of /sys/class/backlight).
+    """
+    node = (params or {}).get("node")
+    if not node:
+        _rc, out, _ = device.shell("ls /sys/class/backlight", timeout=10)
+        names = out.split()
+        if not names:
+            return "FAILED", "no backlight device under /sys/class/backlight"
+        node = f"/sys/class/backlight/{names[0]}"
+    rc, out, _ = device.shell(f"cat {node}/brightness; cat {node}/max_brightness", timeout=10)
+    vals = [_num(x) for x in out.split()]
+    if rc != 0 or len(vals) < 2 or None in vals[:2]:
+        return "FAILED", f"cannot read {node}: rc={rc} {out.strip()[:100]!r}"
+    before, maximum = vals[0], vals[1]
+    target = maximum // 2 if before != maximum // 2 else maximum // 2 + 1
+    device.shell(f"echo {target} > {node}/brightness", timeout=10)
+    _rc, back, _ = device.shell(f"cat {node}/brightness", timeout=10)
+    device.shell(f"echo {before} > {node}/brightness", timeout=10)
+    got = _num(back)
+    if got != target:
+        return "FAILED", f"{node}: wrote {target} (max {maximum}), read back {back.strip()!r}"
+    return "PASSED", f"{node}: write/read-back OK ({target}/{maximum}), restored {before}"
+
+
+def check_rtc_write_readback(device: Device, params: dict | None = None) -> tuple[str, str]:
+    """Write the system time to the RTC (hwclock -w -u, UTC) and read it back from rtc0.
+
+    Automatable half of the "Date & Time restoration" test (surviving a power
+    cycle still needs a human). params.tolerance_s (default 2).
+    """
+    tol = int((params or {}).get("tolerance_s", 2))
+    rc, out, err = device.shell("busybox hwclock -w -u; echo rc=$?", timeout=15)
+    if "rc=0" not in out:
+        return "FAILED", f"hwclock -w failed: {(out + err).strip()[:150]!r}"
+    rc, out, _ = device.shell("cat /sys/class/rtc/rtc0/since_epoch; date +%s", timeout=10)
+    vals = [_num(x) for x in out.split()]
+    if rc != 0 or len(vals) < 2 or None in vals[:2]:
+        return "FAILED", f"cannot read RTC after write: {out.strip()[:100]!r}"
+    delta = abs(vals[0] - vals[1])
+    if delta > tol:
+        return "FAILED", f"RTC differs from system clock by {delta}s right after hwclock -w (> {tol}s)"
+    return "PASSED", f"RTC written from system clock and read back within {delta}s"
+
+
+def check_power_supply(device: Device, params: dict | None = None) -> tuple[str, str]:
+    """Every expected power_supply node is readable; battery capacity is 0-100.
+
+    Read-only (a real power-failure test stays manual). params.expected
+    (default ["battery"]).
+    """
+    expected = (params or {}).get("expected") or ["battery"]
+    problems, notes = [], []
+    for name in expected:
+        base = f"/sys/class/power_supply/{name}"
+        rc, out, _ = device.shell(f"cat {base}/type", timeout=10)
+        if rc != 0 or not out.strip():
+            problems.append(f"{name}: not exposed")
+            continue
+        kind = out.strip()
+        if kind == "Battery":
+            _rc, cap, _e = device.shell(f"cat {base}/capacity; cat {base}/status", timeout=10)
+            parts = cap.split()
+            c = _num(parts[0]) if parts else None
+            if c is None or not 0 <= c <= 100:
+                problems.append(f"{name}: capacity {cap.strip()[:40]!r} not in 0-100")
+                continue
+            notes.append(f"{name}: {c}% {parts[1] if len(parts) > 1 else ''}".strip())
+        else:
+            notes.append(f"{name}: {kind}")
+    if problems:
+        return "FAILED", "; ".join(problems)
+    return "PASSED", "; ".join(notes)
+
+
+def check_leds_sysfs(device: Device, params: dict | None = None) -> tuple[str, str]:
+    """LED class devices are exposed and each brightness/max_brightness is readable.
+
+    Read-only: colors and blinking still need an observer. params.min_count (default 1)
+    and params.required (optional list of LED names that must exist).
+    """
+    p = params or {}
+    rc, out, _ = device.shell("ls /sys/class/leds", timeout=10)
+    leds = out.split()
+    if rc != 0 or len(leds) < int(p.get("min_count", 1)):
+        return "FAILED", f"{len(leds)} LED(s) under /sys/class/leds (< {p.get('min_count', 1)})"
+    missing = [n for n in p.get("required", []) if n not in leds]
+    if missing:
+        return "FAILED", f"missing LED(s): {', '.join(missing)}"
+    _rc, bad, _e = device.shell(
+        'for l in /sys/class/leds/*; do cat "$l/brightness" "$l/max_brightness" >/dev/null 2>&1 || echo "$l"; done',
+        timeout=20,
+    )
+    unreadable = [b.strip() for b in bad.splitlines() if b.strip()]
+    if unreadable:
+        return "FAILED", f"{len(unreadable)} LED(s) unreadable: {', '.join(unreadable[:5])}"
+    return "PASSED", f"{len(leds)} LED(s) exposed and readable"
+
+
+def check_processes_running(device: Device, params: dict | None = None) -> tuple[str, str]:
+    """Every process in params.processes appears in `ps` (substring match)."""
+    wanted = (params or {}).get("processes") or []
+    rc, out, _ = device.shell("ps", timeout=20)
+    if rc != 0 or not out.strip():
+        return "FAILED", f"`ps` failed: rc={rc}"
+    missing = [w for w in wanted if w not in out]
+    if missing:
+        return "FAILED", f"not running: {', '.join(missing)}"
+    return "PASSED", f"{len(wanted)} expected process(es) running"
+
+
+def check_dmesg_contains(device: Device, params: dict | None = None) -> tuple[str, str]:
+    """Each string in params.patterns appears in dmesg or /dev/pkn_bootlog (driver probed).
+
+    Patterns are plain strings (grep -F). Used to prove a driver bound to its hardware.
+    """
+    patterns = (params or {}).get("patterns") or []
+    missing = []
+    for pat in patterns:
+        quoted = pat.replace("'", "'\\''")
+        _rc, out, _ = device.shell(
+            f"(dmesg; cat /dev/pkn_bootlog 2>/dev/null) | grep -F -m1 '{quoted}'", timeout=20
+        )
+        if not out.strip():
+            missing.append(pat)
+    if missing:
+        return "FAILED", f"not found in dmesg/bootlog: {', '.join(missing)}"
+    return "PASSED", f"{len(patterns)} driver probe line(s) found: {', '.join(patterns)}"
+
+
+def check_contactless_reader(device: AndroidDevice, params: dict | None = None) -> tuple[str, str]:
+    """Contactless reader driver probed (params.probe, default "Found clrc663") and the
+    Parkeon API reports the contactless stack (GET /state/contactless)."""
+    probe = (params or {}).get("probe", "Found clrc663")
+    status, comment = check_dmesg_contains(device, {"patterns": [probe]})
+    if status != "PASSED":
+        return status, comment
+    rc, body = device.api_get("/state/contactless")
+    if not (200 <= rc < 300):
+        return "FAILED", f"GET /state/contactless returned HTTP {rc}: {body[:150]}"
+    try:
+        stack = json.loads(body).get("contactless", {}).get("versions", {}).get("tpl")
+    except ValueError:
+        return "FAILED", f"/state/contactless is not JSON: {body[:150]!r}"
+    if not stack:
+        return "FAILED", f"/state/contactless has no contactless.versions.tpl: {body[:150]!r}"
+    return "PASSED", f"reader probed ({probe!r}), contactless stack {stack}"
+
+
+def check_api_alarms(device: AndroidDevice, params: dict | None = None) -> tuple[str, str]:
+    """GET /state: no active alarm under the `alarms` tree (empty objects = healthy)."""
+    rc, body = device.api_get("/state")
+    if not (200 <= rc < 300):
+        return "FAILED", f"GET /state returned HTTP {rc}: {body[:150]}"
+    try:
+        alarms = json.loads(body).get("alarms")
+    except ValueError:
+        return "FAILED", f"/state is not JSON: {body[:150]!r}"
+    if alarms is None:
+        return "FAILED", "/state has no `alarms` tree"
+    active: list[str] = []
+
+    def walk(node, path):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, f"{path}.{k}" if path else k)
+        else:
+            active.append(f"{path}={node}")
+
+    walk(alarms, "")
+    if active:
+        return "FAILED", f"{len(active)} active alarm(s): {'; '.join(active[:5])}"
+    return "PASSED", "no active alarm in /state"
+
+
+def check_storage_partitions(device: Device, params: dict | None = None) -> tuple[str, str]:
+    """Expected flash partitions exist: params.mtd (names in /proc/mtd) and
+    params.block (names in /proc/partitions)."""
+    p = params or {}
+    rc, out, _ = device.shell("cat /proc/mtd; echo ==; cat /proc/partitions", timeout=10)
+    mtd_txt, _, blk_txt = out.partition("==")
+    missing = [f'mtd "{n}"' for n in p.get("mtd", []) if f'"{n}"' not in mtd_txt]
+    blocks = {l.split()[-1] for l in blk_txt.splitlines() if l.split()}
+    missing += [f"block {n}" for n in p.get("block", []) if n not in blocks]
+    if rc != 0 or missing:
+        return "FAILED", f"missing: {', '.join(missing) or 'cannot read /proc'}"
+    return "PASSED", f"{len(p.get('mtd', []))} MTD and {len(p.get('block', []))} block partition(s) present"
+
+
 # ─── Registry ─────────────────────────────────────────────────────────
 
 
@@ -1397,6 +1613,16 @@ CHECKS: dict[str, Callable[..., tuple[str, str]]] = {
     "check_serial_nodes": check_serial_nodes,
     "check_touchscreen_firmware": check_touchscreen_firmware,
     "check_touchscreen_registered": check_touchscreen_registered,
+    "check_audio_devices": check_audio_devices,
+    "check_backlight_sysfs": check_backlight_sysfs,
+    "check_rtc_write_readback": check_rtc_write_readback,
+    "check_power_supply": check_power_supply,
+    "check_leds_sysfs": check_leds_sysfs,
+    "check_processes_running": check_processes_running,
+    "check_dmesg_contains": check_dmesg_contains,
+    "check_contactless_reader": check_contactless_reader,
+    "check_api_alarms": check_api_alarms,
+    "check_storage_partitions": check_storage_partitions,
     "check_gpio_inputs_readable": check_gpio_inputs_readable,
     "check_soc_health": check_soc_health,
     "check_soak_stability": check_soak_stability,
@@ -1439,7 +1665,7 @@ CHECK_KINDS: dict[str, tuple[str, ...]] = {
     "check_gpio_read_write": ("linux",),
     "check_gpio_xin_exposed": ("linux",),
     "check_bootlog_present": ("linux",),
-    "check_serial_symlinks": ("linux",),
+    "check_serial_symlinks": ("android", "linux"),
     "check_network_interfaces": ("linux",),
     "check_dallas_eeprom_read": ("android", "linux"),
     "check_usb_plugin": ("linux",),

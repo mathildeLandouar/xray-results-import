@@ -30,7 +30,10 @@ New catalog format (JSON):
 The `check` field on auto tests references a function in `device_checks.py`.
 
 Usage:
+    python3 run_tests.py --catalog examples/catalog.json --device axio2 --filter TOTEX-2880
+        -> writes reports/<timestamp>_<device>/report.html (+ .md, results.json, results.csv)
     python3 run_tests.py --catalog examples/catalog.json --device axio4_demo --out xray.json
+        -> additionally writes an XRay JSON (optional, only when --out is given)
     python3 run_tests.py --catalog ... --filter TOTEX-2587,TOTEX-2880
     python3 run_tests.py --catalog ... --test-execution-key TOTEX-36145 --out xray.json
 """
@@ -45,6 +48,7 @@ from pathlib import Path
 from device import Device, device_from_catalog_entry
 from device_checks import CHECKS, run_check, test_supports
 from merge_results import build_xray_json, now_iso, read_junit
+from report import write_reports
 
 
 def prompt_human(message: str) -> bool:
@@ -113,7 +117,14 @@ def main() -> int:
         type=Path,
         help="Optional JUnit XML; matching test keys won't be prompted or re-run",
     )
-    p.add_argument("--out", type=Path, help="Output JSON file (default: stdout)")
+    p.add_argument("--out", type=Path, help="Also write an XRay JSON to this file (optional; nothing is printed without it)")
+    p.add_argument(
+        "--report-dir",
+        type=Path,
+        default=Path(__file__).resolve().parent / "reports",
+        help="Where own reports are written (default: ./reports/<timestamp>_<device>/)",
+    )
+    p.add_argument("--no-report", action="store_true", help="Do not write the HTML/Markdown/JSON/CSV report")
     p.add_argument(
         "--filter",
         help="Comma-separated test keys to include (default: all matching the device)",
@@ -130,6 +141,8 @@ def main() -> int:
     args = p.parse_args()
 
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
+    if catalog.get("runnable") is False:
+        sys.exit(f"{args.catalog} is not runnable: {catalog.get('note', 'its tests need a human')}")
     tests = catalog.get("tests", [])
     devices_map = catalog.get("devices", {})
 
@@ -215,24 +228,24 @@ def main() -> int:
         if k not in results:
             results[k] = v
 
-    ts = now_iso()
-    te_key = args.test_execution_key
-    payload = build_xray_json(
-        results,
-        None if te_key else summary,
-        ts,
-        catalog.get("project"),
-        te_key,
-    )
-    output = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    if not args.no_report and results:
+        folder = write_reports(
+            results, catalog.get("tests", []), args.report_dir,
+            campaign=summary, device=device, device_key=device_key,
+        )
+        print(f"\nReport: {folder / 'report.html'}", file=sys.stderr)
+    counts = {s: sum(1 for r in results.values() if r["status"] == s) for s in ("PASSED", "FAILED", "TODO")}
+    print(f"Result: {counts['PASSED']} passed, {counts['FAILED']} failed, {counts['TODO']} todo", file=sys.stderr)
 
     if args.out:
-        args.out.write_text(output, encoding="utf-8")
+        te_key = args.test_execution_key
+        payload = build_xray_json(
+            results, None if te_key else summary, now_iso(), catalog.get("project"), te_key,
+        )
+        args.out.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         target = f"updating {te_key}" if te_key else "creating new Test Execution"
-        print(f"\nWrote {len(results)} result(s) to {args.out} ({target})", file=sys.stderr)
-    else:
-        sys.stdout.write(output)
-    return 0
+        print(f"Wrote {len(results)} result(s) to {args.out} ({target})", file=sys.stderr)
+    return 1 if counts["FAILED"] else 0
 
 
 if __name__ == "__main__":

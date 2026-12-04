@@ -1,5 +1,5 @@
 {
-  "summary": "Non-régression Axio4 — exemple",
+  "summary": "Non-régression Parkeon — catalogue automatique (Axio4 / Axio2)",
   "project": "TOTEX",
   "devices": {
     "axio4": {
@@ -14,7 +14,7 @@
       "label": "Axio2",
       "type": "android",
       "model": "axio2",
-      "host": "",
+      "host": "10.42.0.235",
       "adb_port": 5555,
       "api_port": 8200
     },
@@ -90,105 +90,177 @@
     {
       "key": "TOTEX-AUTO-1",
       "name": "Device pingable",
-      "tags": ["smoke", "connectivity"],
+      "tags": [
+        "smoke",
+        "connectivity"
+      ],
       "type": "auto",
       "check": "check_ping",
-      "applies_to": ["axio4"]
+      "applies_to": [
+        "axio4",
+        "axio2"
+      ]
     },
     {
       "key": "TOTEX-AUTO-2",
       "name": "ADB connected",
-      "tags": ["smoke", "connectivity"],
+      "tags": [
+        "smoke",
+        "connectivity"
+      ],
       "type": "auto",
       "check": "check_adb_connected",
-      "applies_to": ["axio4"]
+      "applies_to": [
+        "axio4",
+        "axio2"
+      ]
     },
     {
       "key": "TOTEX-2587",
       "name": "Device boot",
-      "tags": ["non-reg"],
+      "tags": [
+        "non-reg"
+      ],
       "type": "auto",
-      "check": "check_device_booted"
+      "check": "check_device_booted",
+      "applies_to": [
+        "axio4",
+        "axio2"
+      ]
     },
     {
       "key": "TOTEX-2880",
       "name": "Kernel version check",
-      "tags": ["non-reg", "system"],
+      "tags": [
+        "non-reg",
+        "system"
+      ],
       "type": "auto",
       "check": "check_kernel_version",
-      "applies_to": ["axio4"]
+      "applies_to": [
+        "axio4",
+        "axio2"
+      ]
     },
     {
       "key": "TOTEX-2888",
       "name": "GPIO writing & reading",
-      "tags": ["non-reg", "hardware", "axio4-only"],
+      "tags": [
+        "non-reg",
+        "hardware",
+        "axio4-only"
+      ],
       "type": "auto",
       "check": "check_gpio_xout_rw",
-      "applies_to": ["axio4"]
+      "applies_to": [
+        "axio4"
+      ]
     },
     {
       "key": "TOTEX-AUTO-3",
       "name": "GPIO ignition value readable",
-      "tags": ["non-reg", "hardware"],
+      "tags": [
+        "non-reg",
+        "hardware"
+      ],
       "type": "auto",
       "check": "check_gpio_ign",
-      "applies_to": ["axio4"]
+      "applies_to": [
+        "axio4"
+      ]
     },
     {
       "key": "TOTEX-2866",
       "name": "Device boots in less than 2 minutes",
-      "tags": ["non-reg", "boot"],
+      "tags": [
+        "non-reg",
+        "boot"
+      ],
       "type": "auto",
-      "check": "check_boot_time"
+      "check": "check_boot_time",
+      "applies_to": [
+        "axio4",
+        "axio2"
+      ]
     },
     {
       "key": "TOTEX-2869",
       "name": "[PowerManagement] userspace confirms boot",
-      "tags": ["non-reg", "boot", "slow", "reboot"],
+      "tags": [
+        "non-reg",
+        "boot",
+        "slow",
+        "reboot"
+      ],
       "type": "auto",
       "check": "check_boot_confirm_reboot",
-      "applies_to": ["axio4"]
+      "applies_to": [
+        "axio4"
+      ]
     },
     {
       "key": "TOTEX-2870",
       "name": "Network test",
-      "tags": ["non-reg", "connectivity"],
+      "tags": [
+        "non-reg",
+        "connectivity"
+      ],
       "type": "auto",
-      "check": "check_ping_internet"
-    },
-    {
-      "key": "TOTEX-2872",
-      "name": "[Picocom] Serial debug connection",
-      "tags": ["non-reg", "serial"],
-      "type": "manual",
-      "instructions": "1. Brancher le câble série (USB-UART) entre la station de test et le port debug du device\n2. Identifier le port sur la station (ex: `ls /dev/ttyUSB*`)\n3. Lancer picocom, par exemple :\n   picocom /dev/ttyUSB0 -b 115200\n4. Vérifier qu'un prompt shell (ou des logs) apparaît dans le terminal\n5. Taper une commande (ex: `uname -a`) et vérifier la réponse\n6. Quitter picocom : Ctrl-A puis Ctrl-X"
+      "check": "check_ping_internet",
+      "applies_to": [
+        "axio4",
+        "axio2"
+      ]
     },
     {
       "key": "TOTEX-2874",
       "name": "[Dallas] read the dallas content",
-      "tags": ["non-reg", "hardware"],
+      "tags": [
+        "non-reg",
+        "hardware"
+      ],
       "type": "auto",
-      "check": "check_dallas_read"
+      "check": "check_dallas_read",
+      "applies_to": [
+        "axio4"
+      ]
     },
     {
       "key": "TOTEX-2875",
       "name": "[Dallas] write on the Dallas",
-      "tags": ["non-reg", "hardware"],
+      "tags": [
+        "non-reg",
+        "hardware"
+      ],
       "type": "auto",
-      "check": "check_dallas_write"
+      "check": "check_dallas_write",
+      "applies_to": [
+        "axio4"
+      ]
     },
     {
       "key": "TOTEX-2887",
       "name": "SAM detection",
-      "tags": ["non-reg", "hardware", "api"],
+      "tags": [
+        "non-reg",
+        "hardware",
+        "api"
+      ],
       "type": "auto",
       "check": "check_sam1_detected",
-      "applies_to": ["axio2"]
+      "applies_to": [
+        "axio2"
+      ]
     },
     {
       "key": "TOTEX-2897",
       "name": "[SoftwareUpdater] Use case",
-      "tags": ["non-reg", "software-update", "slow", "reboot"],
+      "tags": [
+        "non-reg",
+        "software-update",
+        "slow",
+        "reboot"
+      ],
       "type": "auto",
       "check": "check_software_update",
       "params": {
@@ -196,286 +268,643 @@
         "logcat_grep": "SoftwareUpdater.*(update requested|intent)",
         "max_wait_boot_s": 2700
       },
-      "applies_to": ["axio4", "axio2"]
+      "applies_to": [
+        "axio4",
+        "axio2"
+      ]
     },
     {
       "key": "TOTEX-AUTO-5",
       "name": "Bootlog integrity",
-      "tags": ["non-reg", "boot"],
+      "tags": [
+        "non-reg",
+        "boot"
+      ],
       "type": "auto",
       "check": "check_bootlog_integrity",
-      "applies_to": ["axio4"]
+      "applies_to": [
+        "axio4",
+        "axio2"
+      ]
     },
     {
       "key": "TOTEX-AUTO-6",
       "name": "LogExporter errors absent",
-      "tags": ["non-reg", "logs"],
+      "tags": [
+        "non-reg",
+        "logs"
+      ],
       "type": "auto",
       "check": "check_log_exporter_errors",
-      "applies_to": ["axio4"]
+      "applies_to": [
+        "axio4",
+        "axio2"
+      ]
     },
     {
       "key": "TOTEX-AUTO-7",
       "name": "Brightness API round-trip",
-      "tags": ["non-reg", "api"],
+      "tags": [
+        "non-reg",
+        "api"
+      ],
       "type": "auto",
       "check": "check_brightness_api_roundtrip",
-      "applies_to": ["axio4"]
+      "applies_to": [
+        "axio4",
+        "axio2"
+      ]
     },
     {
       "key": "TOTEX-AUTO-8",
       "name": "Ignition API value",
-      "tags": ["non-reg", "api"],
+      "tags": [
+        "non-reg",
+        "api"
+      ],
       "type": "auto",
       "check": "check_ignition_api",
-      "applies_to": ["axio4"]
-    },
-    {
-      "key": "TOTEX-2877",
-      "name": "USB port export",
-      "tags": ["non-reg", "hardware"],
-      "type": "manual",
-      "applies_to": ["axio4"],
-      "instructions": "1. Insert a USB stick in the side port\n2. Verify it is detected in /mnt/sdcard/usb\n3. Try copying a file to the stick"
-    },
-    {
-      "key": "TOTEX-2878",
-      "name": "[RTC] RTC wake up",
-      "tags": ["non-reg", "rtc"],
-      "type": "manual",
-      "applies_to": ["axio4"],
-      "instructions": "1. Schedule an RTC wake-up in 60s\n2. Power the device off\n3. Verify it wakes up automatically at the scheduled time"
-    },
-    {
-      "key": "TOTEX-2879",
-      "name": "[RTC] Date & Time restoration",
-      "tags": ["non-reg", "rtc"],
-      "type": "manual",
-      "applies_to": ["axio4"],
-      "instructions": "1. Note the current date/time\n2. Power off and unplug the device for 30s\n3. Power it on and verify date/time persisted"
-    },
-    {
-      "key": "TOTEX-2881",
-      "name": "[Maintenance] Touchscreen",
-      "tags": ["non-reg", "maintenance", "visual"],
-      "type": "manual",
-      "applies_to": ["axio4"],
-      "instructions": "1. Launch maintenance:\n   adb shell am start -a com.parkeon.app.maintenance -e loginMethod AUTO_LOGIN -e login m -e password m\n2. Tap each corner of the screen, then the center\n3. Verify each tap registers and there are no dead zones"
-    },
-    {
-      "key": "TOTEX-2882",
-      "name": "[Maintenance] Sound",
-      "tags": ["non-reg", "maintenance", "audio"],
-      "type": "manual",
-      "applies_to": ["axio4"],
-      "instructions": "1. Open maintenance app and navigate to Sound test\n2. Verify all tones play correctly through the speaker"
-    },
-    {
-      "key": "TOTEX-2883",
-      "name": "[Maintenance] Card detection",
-      "tags": ["non-reg", "maintenance"],
-      "type": "manual",
-      "applies_to": ["axio4"],
-      "instructions": "1. Open maintenance app and navigate to Card test\n2. Insert various cards (transit, bank, etc.) in the reader\n3. Verify each is detected and read correctly"
-    },
-    {
-      "key": "TOTEX-35005",
-      "name": "[BSP] Enable ignition",
-      "tags": ["bsp", "linux", "non-reg"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "1. Log in to the device\n2. In flb_shell, run: api.data_hub.set('power.ign.enable', True)\n3. Watch the device logs: journalctl -f\nExpected: a log message indicates that ignition is now enabled"
-    },
-    {
-      "key": "TOTEX-35006",
-      "name": "[BSP] check ignition shutdown and powerup",
-      "tags": ["bsp", "linux", "non-reg", "slow", "reboot"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "Prerequisite: ignition must be enabled — in flb_shell, api.data_hub.get('power.ign.enable') must return True\n1. Watch the logs: journalctl -f\n2. Set the ignition switch to the OFF position\n   Expected: a log message says the ignition signal is now OFF and the device is going to shut down\n3. Once the device is shut down, set the ignition switch to ON\n   Expected: the device boots"
+      "applies_to": [
+        "axio4"
+      ]
     },
     {
       "key": "TOTEX-35137",
       "name": "[BSP] Network interfaces",
-      "tags": ["bsp", "linux", "non-reg"],
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg"
+      ],
       "type": "auto",
       "check": "check_network_interfaces",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
       "instructions": "1. Check the device boots with network interfaces. Via the serial debug connection, log in and run: ip a\n   Expected: the device has an IP address and its network interfaces are built\n2. Check internet access: ping 8.8.8.8\n   Expected: ping OK\n3. Check remote maintenance access: open http://[device_ip]:8443/maintenance/login in a browser\n   Expected: the remote maintenance login page is displayed"
-    },
-    {
-      "key": "TOTEX-35138",
-      "name": "[BSP] Serial debug connection",
-      "tags": ["bsp", "linux", "non-reg"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "1. Plug a debug cable on the device\n2. In a terminal, run: picocom -b 115200 /dev/ttyUSB0\n   Expected: the device login prompt is displayed\n3. Enter the login and password\n   Expected: access to the device and to the debug logs"
     },
     {
       "key": "TOTEX-35139",
       "name": "[BSP] Kernel version check",
-      "tags": ["bsp", "linux", "non-reg"],
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg"
+      ],
       "type": "auto",
       "check": "check_kernel_version",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
       "instructions": "1. Log in to the device\n2. Run: uname -a\nExpected: the kernel version is displayed and is the one that has been installed"
-    },
-    {
-      "key": "TOTEX-35140",
-      "name": "[BSP] Installation from scratch",
-      "tags": ["bsp", "linux", "non-reg", "slow", "reboot"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "1. Create an SD card with the BSP to load (see the bootable-image documentation: http://afc-srv109.besancon.parkeon.com/linux/flb-devices/trunk/devices/bootable.html)\n2. Plug the SD card into the device and power it\nExpected: the device boots properly on the kernel that has been loaded"
-    },
-    {
-      "key": "TOTEX-35141",
-      "name": "[BSP] Touchscreen tests",
-      "tags": ["bsp", "linux", "non-reg"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "No maintenance procedure tests the whole screen yet, but you can:\n1. Touch the screen at different places to check that the screen saver is disabled\n2. Enter Maintenance using the touchscreen method\nExpected: the screen reacts properly to your actions"
-    },
-    {
-      "key": "TOTEX-35142",
-      "name": "[BSP] LEDs tests",
-      "tags": ["bsp", "linux", "non-reg"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "Check that the LEDs are on and show the right colors in nominal cases:\n- Blue when in service\n- Green when a card is validated\n- Red when validation fails, or when the device is in Maintenance or Out of service\nExpected: each action on the device turns the right LED color on"
-    },
-    {
-      "key": "TOTEX-35143",
-      "name": "[BSP] NFC target / card detection",
-      "tags": ["bsp", "linux", "non-reg"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "If the device is out of service for lack of A1000 data (city_id, currency code, etc.):\n  - In flb_shell, disable the op feature: api.data_hub.set('validation.features.op.enable', False)\n  - Validate a transport card\nOtherwise / additionally:\n  - Enter Maintenance and run: nfc_nl_demo, then present a card\nExpected: cards are detected properly"
-    },
-    {
-      "key": "TOTEX-35144",
-      "name": "[BSP] Dallas writing and reading",
-      "tags": ["bsp", "linux", "non-reg"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "Read:\n1. Go to /sys/bus/w1/23****/eeprom and cat the eeprom\n   Expected: information is displayed\nWrite:\n2. On the device, run: pap-device-demo-minimals\n3. Set data in the different fields and validate\n4. cat /sys/bus/w1/23****/eeprom again\n   Expected: the information entered previously is displayed"
     },
     {
       "key": "TOTEX-35145",
       "name": "[BSP] USB plugins",
-      "tags": ["bsp", "linux", "non-reg", "hybrid"],
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg",
+        "hybrid"
+      ],
       "type": "auto",
       "check": "check_usb_plugin",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
       "instructions": "1. Plug a USB key or a keyboard on the back of the device\n2. On the device, run: lsblk and/or lsusb\nExpected: the USB devices are detected (the USB key shows up as an sdX disk in lsblk; lsusb lists the hub, keyboard and the Quectel EC25 LTE modem)"
     },
     {
       "key": "TOTEX-35146",
       "name": "[BSP] GPIO read and write",
-      "tags": ["bsp", "linux", "non-reg"],
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg"
+      ],
       "type": "auto",
       "check": "check_gpio_read_write",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
       "instructions": "Check GPIO read/write via the symlinks in /sys/pkn_links/gpio:\n1. cat /sys/pkn_links/gpio/ign/value\n2. cat /sys/pkn_links/gpio/xout_1/value\n3. echo 1 > /sys/pkn_links/gpio/xout_1/value\n4. cat /sys/pkn_links/gpio/xout_1/value\nExpected: the values displayed are 0 then 1"
-    },
-    {
-      "key": "TOTEX-35147",
-      "name": "[BSP] Supercap status on power failure",
-      "tags": ["bsp", "linux", "non-reg"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "Provoke a power failure, either by turning the ignition off (feature must be enabled) or by unplugging the power cable. In the device, run:\n  cat /sys/class/power_supply/external/ign\n  cat /sys/class/power_supply/supercap/status\nExpected:\n- during a power failure (cable unplugged): 0 / Discharging\n- when the ignition is turned off: 0 / Full\n- device on, no power failure: 1 / Full"
-    },
-    {
-      "key": "TOTEX-35148",
-      "name": "[BSP] Screen backlight brightness",
-      "tags": ["bsp", "linux", "non-reg"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "1. Modify the data_hub key screen.backlight.brightness\n2. Auto mode: check that screen.backlight.auto is True, then hide / light the brightness sensor\nExpected: the screen brightness changes"
     },
     {
       "key": "TOTEX-35149",
       "name": "[BSP] symlinks check",
-      "tags": ["bsp", "linux", "non-reg"],
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg"
+      ],
       "type": "auto",
       "check": "check_serial_symlinks",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
       "instructions": "1. On the device, run: ls /dev/pkn_links/serial\nExpected: the symlinks exist. Example of result:\n  a4c_debug boardc_serial gps mb_connector_cn2 mb_connector_j4 mb_connector_pl1 mb_connector_pl3 modem_diag barcode console mb_connector_barcode mb_connector_gps mb_connector_main mb_connector_pl2 modem_at modem_gps"
     },
     {
       "key": "TOTEX-35150",
       "name": "[BSP] Bootlog",
-      "tags": ["bsp", "linux", "non-reg"],
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg"
+      ],
       "type": "auto",
       "check": "check_bootlog_present",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
       "instructions": "1. On the device, run: cat /dev/pkn_bootlog\nExpected: the bootlog and kernel logs are displayed"
-    },
-    {
-      "key": "TOTEX-35151",
-      "name": "[BSP] Bsp upgrade from version to snapshot",
-      "tags": ["bsp", "linux", "non-reg", "slow", "reboot"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "1. Install a BSP version older than the snapshot you want to test\n2. Push the BSP snapshot .zip into the device installer and reboot\nExpected: the device installs the snapshot version of the BSP properly and boots correctly"
-    },
-    {
-      "key": "TOTEX-35152",
-      "name": "[BSP] Installation of an application",
-      "tags": ["bsp", "linux", "non-reg", "slow", "reboot"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "Two ways to test:\nA. With the installer\n  1. Push the demo package .zip on the device at /opt/installer/downloads\n  2. Reboot the device\n  Expected: the device installs the application at restart\nB. With dpkg\n  1. Push the demo .deb file on the device at /tmp\n  2. Go to ~/tmp and check that the .deb is there\n  3. Run: dpkg -i [demo_application_file.deb]\n  Expected: the installation of the application starts"
     },
     {
       "key": "TOTEX-37318",
       "name": "[Ignition] GPIO exposure of the ignition signal (xin_1)",
-      "tags": ["ignition", "linux", "non-reg"],
+      "tags": [
+        "ignition",
+        "linux",
+        "non-reg"
+      ],
       "type": "auto",
       "check": "check_gpio_xin_exposed",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
       "instructions": "Verify that the input GPIO xin_1 used for the ignition signal is correctly exposed under Linux."
     },
     {
-      "key": "TOTEX-37319",
-      "name": "[Ignition] Detecting ignition signal state changes (hardware level)",
-      "tags": ["ignition", "linux", "non-reg"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "Verify that GPIO xin_1 correctly reflects the physical state of the ignition signal applied at the input."
+      "key": "AUTO-RTC-01",
+      "name": "[RTC] System time written to RTC and read back",
+      "tags": [
+        "non-reg",
+        "rtc"
+      ],
+      "type": "auto",
+      "check": "check_rtc_write_readback",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "hwclock -w -u then rtc0 matches the system clock. Automated half of 'Date & Time restoration'; surviving a power cycle remains manual.",
+      "xray_ref": [
+        "TOTEX-2879"
+      ]
     },
     {
-      "key": "TOTEX-37320",
-      "name": "[Ignition] Enabling ignition monitoring at the software level",
-      "tags": ["ignition", "linux", "non-reg"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "Verify that the power.ign.enable parameter enables/disables the application's handling of the ignition signal.\nPreconditions:\n- flb_pap (or pap_device_demo) application running on the device\n- access to flb_shell to query the data_hub\n1. Read the current value: api.data_hub.get(\"power.ign.enable\")\n   Expected: a boolean (True/False) is returned without error\n2. Set the parameter to True: api.data_hub.set(\"power.ign.enable\", True)\n   Expected: update confirmed\n3. Set the parameter to False: api.data_hub.set(\"power.ign.enable\", False)\n   Expected: update confirmed"
+      "key": "AUTO-RTC-02",
+      "name": "[RTC] RTC in sync with system clock",
+      "tags": [
+        "non-reg",
+        "rtc"
+      ],
+      "type": "auto",
+      "check": "check_rtc_system_clock",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "rtc0 within 120 s of the system clock.",
+      "params": {
+        "tolerance_s": 120
+      }
     },
     {
-      "key": "TOTEX-37321",
-      "name": "[Ignition] Delayed shutdown triggered by loss of the ignition signal",
-      "tags": ["ignition", "linux", "non-reg", "slow", "reboot"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "Verify that with power.ign.enable = True, cutting the ignition signal triggers a shutdown countdown lasting power.ign.delay_before_shutdown.\nPreconditions:\n- power.ign.enable = True\n- power.ign.delay_before_shutdown set to a known value (ex: 10s) to ease testing\n- application running, ignition signal initially ON\n- access to live application logs (journalctl -f)\n1. Verify the initial state (ignition ON, system active)\n   Expected: no shutdown procedure in progress\n2. Cut the ignition signal (external signal -> OFF)\n   Expected: an ignition loss detection event/log appears\n3. Wait for power.ign.delay_before_shutdown seconds (ex: 10s)\n   Expected: the system triggers the shutdown procedure once the delay is reached\n4. Check the final state of the device\n   Expected: device off / shutting down as expected"
+      "key": "AUTO-AUD-01",
+      "name": "[Sound] Sound card registered with playback and capture",
+      "tags": [
+        "non-reg",
+        "audio"
+      ],
+      "type": "auto",
+      "check": "check_audio_devices",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "ALSA card (SGTL5000) with PCM playback and capture nodes. Audible tones remain manual.",
+      "params": {
+        "min_cards": 1
+      },
+      "xray_ref": [
+        "TOTEX-2882"
+      ]
     },
     {
-      "key": "TOTEX-37322",
-      "name": "[Ignition] Shutdown cancelled if ignition returns during the delay",
-      "tags": ["ignition", "linux", "non-reg"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "Verify that restoring the ignition signal during the grace period cancels the shutdown procedure.\nPreconditions:\n- power.ign.enable = True\n- power.ign.delay_before_shutdown long enough to allow the action (ex: 30s)\n- application running, ignition signal initially ON\n1. Cut the ignition signal\n   Expected: shutdown countdown started (logs)\n2. Wait for half the configured delay\n   Expected: countdown still in progress, device still active\n3. Restore the ignition signal\n   Expected: a shutdown cancellation event appears in the logs\n4. Wait beyond the original delay\n   Expected: the device remains active, no shutdown occurs"
+      "key": "AUTO-NFC-01",
+      "name": "[Contactless] Reader probed and stack reported by the API",
+      "tags": [
+        "non-reg",
+        "contactless"
+      ],
+      "type": "auto",
+      "check": "check_contactless_reader",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "clrc663 driver bound and GET /state/contactless reports the stack version. Reading real cards remains manual.",
+      "params": {
+        "probe": "Found clrc663"
+      },
+      "xray_ref": [
+        "TOTEX-2883",
+        "TOTEX-35143"
+      ]
     },
     {
-      "key": "TOTEX-37323",
-      "name": "[Ignition] Ignition disabled: signal ignored by the application",
-      "tags": ["ignition", "linux", "non-reg"],
-      "type": "manual",
-      "applies_to": ["opr_linux", "opr2_linux", "axio4_linux"],
-      "instructions": "Verify that with power.ign.enable = False, changes to the ignition signal have no effect on the system state.\nPreconditions:\n- power.ign.enable = False\n- application running, ignition signal initially ON\n1. Cut the ignition signal\n   Expected: no shutdown event triggered, no ignition-handling log entry\n2. Wait significantly longer than the usual power.ign.delay_before_shutdown\n   Expected: the device remains active and functional\n3. Restore the ignition signal\n   Expected: no state change observed"
+      "key": "AUTO-TS-01",
+      "name": "[Touchscreen] Controller registered with firmware version",
+      "tags": [
+        "non-reg",
+        "touchscreen"
+      ],
+      "type": "auto",
+      "check": "check_touchscreen_registered",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "Atmel maXTouch bound and registered as a touch input device. Touch accuracy remains manual.",
+      "xray_ref": [
+        "TOTEX-2881",
+        "TOTEX-35141"
+      ]
+    },
+    {
+      "key": "AUTO-DISP-01",
+      "name": "[Display] Backlight sysfs write/read-back",
+      "tags": [
+        "non-reg",
+        "display"
+      ],
+      "type": "auto",
+      "check": "check_backlight_sysfs",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "main_backlight accepts a value and reads it back; the original is restored. Visual result remains manual.",
+      "xray_ref": [
+        "TOTEX-35148"
+      ]
+    },
+    {
+      "key": "AUTO-PWR-01",
+      "name": "[Power] Battery and AC supply nodes readable",
+      "tags": [
+        "non-reg",
+        "power"
+      ],
+      "type": "auto",
+      "check": "check_power_supply",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "battery (capacity 0-100) and ac-supply exposed. A real power-failure / supercap test remains manual.",
+      "params": {
+        "expected": [
+          "battery",
+          "ac-supply"
+        ]
+      },
+      "xray_ref": [
+        "TOTEX-35147"
+      ]
+    },
+    {
+      "key": "AUTO-LED-01",
+      "name": "[LEDs] LED class devices exposed and readable",
+      "tags": [
+        "non-reg",
+        "leds"
+      ],
+      "type": "auto",
+      "check": "check_leds_sysfs",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "At least 10 LEDs under /sys/class/leds, brightness readable. Colors and blinking remain manual.",
+      "params": {
+        "min_count": 10
+      },
+      "xray_ref": [
+        "TOTEX-35142"
+      ]
+    },
+    {
+      "key": "AUTO-SER-01",
+      "name": "[Serial] /dev/pkn_links/serial symlinks present and not dangling",
+      "tags": [
+        "non-reg",
+        "serial"
+      ],
+      "type": "auto",
+      "check": "check_serial_symlinks",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "Console, RS232, RS485 and connector symlinks resolve. The cable/picocom session remains manual.",
+      "params": {
+        "expected": [
+          "console",
+          "ext_rs232",
+          "ext_rs485",
+          "mb_connector_barcode",
+          "mb_connector_modem"
+        ]
+      },
+      "xray_ref": [
+        "TOTEX-2872",
+        "TOTEX-35138"
+      ]
+    },
+    {
+      "key": "AUTO-DAL-01",
+      "name": "[Dallas] 1-wire eeprom is readable",
+      "tags": [
+        "non-reg",
+        "dallas"
+      ],
+      "type": "auto",
+      "check": "check_dallas_eeprom_read",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "1-wire family 23 eeprom found under /sys/bus/w1 and readable (read half of the Dallas test).",
+      "xray_ref": [
+        "TOTEX-35144"
+      ]
+    },
+    {
+      "key": "AUTO-USB-01",
+      "name": "[USB] USB host controller enumerates",
+      "tags": [
+        "non-reg",
+        "usb"
+      ],
+      "type": "auto",
+      "check": "check_usb_enumeration",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "EHCI root hubs enumerate (1d6b:0002). Plugging a stick remains manual.",
+      "params": {
+        "expected": [
+          "1d6b:0002"
+        ]
+      },
+      "xray_ref": [
+        "TOTEX-2877"
+      ]
+    },
+    {
+      "key": "AUTO-SYS-01",
+      "name": "[System] Parkeon services are running",
+      "tags": [
+        "non-reg",
+        "system"
+      ],
+      "type": "auto",
+      "check": "check_processes_running",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "Platform, base, card, systemstate services and pkn_command_server are in ps.",
+      "params": {
+        "processes": [
+          "pkn_command_server",
+          "com.parkeon.platform",
+          "com.parkeon.base",
+          "com.parkeon.systemstate",
+          "com.parkeon.services.card",
+          "com.parkeon.updater",
+          "com.parkeon.periphs.dallas",
+          "com.parkeon.app.maintenance"
+        ]
+      }
+    },
+    {
+      "key": "AUTO-SYS-02",
+      "name": "[System] No active alarm in /state",
+      "tags": [
+        "non-reg",
+        "system",
+        "api"
+      ],
+      "type": "auto",
+      "check": "check_api_alarms",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "GET /state: alarms tree is empty."
+    },
+    {
+      "key": "AUTO-SYS-03",
+      "name": "[System] Flash partitions present",
+      "tags": [
+        "non-reg",
+        "system",
+        "storage"
+      ],
+      "type": "auto",
+      "check": "check_storage_partitions",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "MTD (fram, flash, fpga) and mmcblk0 partitions exist.",
+      "params": {
+        "mtd": [
+          "module-fram-user",
+          "module-flash",
+          "mainboard-fpga-bitstream",
+          "mainboard-fpga-userflash",
+          "module-fram-bootlog"
+        ],
+        "block": [
+          "mmcblk0",
+          "mmcblk0p1",
+          "mmcblk0p2",
+          "mmcblk0p3",
+          "mmcblk0p5",
+          "mmcblk0p6",
+          "mmcblk0p7",
+          "mmcblk0p8"
+        ]
+      }
+    },
+    {
+      "key": "AUTO-SYS-04",
+      "name": "[System] Hardware drivers probed",
+      "tags": [
+        "non-reg",
+        "system",
+        "drivers"
+      ],
+      "type": "auto",
+      "check": "check_dmesg_contains",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "Touchscreen, NFC, Ethernet PHY and audio codec drivers bound (dmesg/bootlog).",
+      "params": {
+        "patterns": [
+          "atmel_mxt_ts",
+          "clrc663",
+          "SMSC LAN8710",
+          "fec 63fec000.ethernet"
+        ]
+      }
+    },
+    {
+      "key": "AUTO-SYS-05",
+      "name": "[System] Mounts and /data write/read-back",
+      "tags": [
+        "non-reg",
+        "system",
+        "storage"
+      ],
+      "type": "auto",
+      "check": "check_storage_rw",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "/system, /cache, /data mounted; 8 MB written and read back with identical md5.",
+      "params": {
+        "size_mb": 8,
+        "mounts": [
+          "/system",
+          "/cache",
+          "/data"
+        ]
+      }
+    },
+    {
+      "key": "AUTO-SYS-06",
+      "name": "[System] No kernel error in dmesg",
+      "tags": [
+        "non-reg",
+        "system",
+        "stability"
+      ],
+      "type": "auto",
+      "check": "check_dmesg_kernel_health",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "No oops/panic/lockup/OOM/storage error since boot."
+    },
+    {
+      "key": "AUTO-SYS-07",
+      "name": "[System] Temperature and memory are sane",
+      "tags": [
+        "non-reg",
+        "system",
+        "stability"
+      ],
+      "type": "auto",
+      "check": "check_soc_health",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "PMIC sensors below 85 C, at least 15% memory available.",
+      "params": {
+        "max_c": 85,
+        "temp_paths": [
+          "/sys/pkn_links/sensors/cpu_pmic/temp3_input",
+          "/sys/pkn_links/sensors/cpu_pmic/temp11_input"
+        ]
+      }
+    },
+    {
+      "key": "AUTO-SYS-08",
+      "name": "[System] Expected /dev nodes exist",
+      "tags": [
+        "non-reg",
+        "system",
+        "drivers"
+      ],
+      "type": "auto",
+      "check": "check_serial_nodes",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "ttymxc0-2, i2c-0..2, rtc0, mmcblk0, watchdog0, sam0, sam1.",
+      "params": {
+        "nodes": [
+          "ttymxc0",
+          "ttymxc1",
+          "ttymxc2",
+          "i2c-0",
+          "i2c-1",
+          "i2c-2",
+          "rtc0",
+          "mmcblk0",
+          "watchdog0",
+          "sam0",
+          "sam1"
+        ]
+      }
+    },
+    {
+      "key": "AUTO-NET-01",
+      "name": "[Network] Ethernet link up without errors",
+      "tags": [
+        "non-reg",
+        "network"
+      ],
+      "type": "auto",
+      "check": "check_ethernet_link",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "eth0 up, IPv4 address, no rx/tx errors; speed is reported.",
+      "params": {
+        "min_speed_mbps": 10
+      }
+    },
+    {
+      "key": "AUTO-GPIO-01",
+      "name": "[GPIO] Tray inputs readable",
+      "tags": [
+        "non-reg",
+        "gpio"
+      ],
+      "type": "auto",
+      "check": "check_gpio_inputs_readable",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "tray_in_1 and tray_in_2 read 0 or 1 (read-only).",
+      "params": {
+        "gpios": [
+          "tray_in_1",
+          "tray_in_2"
+        ]
+      }
+    },
+    {
+      "key": "AUTO-NET-02",
+      "name": "[Network] Device reaches the internet",
+      "tags": [
+        "non-reg",
+        "network"
+      ],
+      "type": "auto",
+      "check": "check_ping_internet",
+      "applies_to": [
+        "axio2"
+      ],
+      "description": "Ping 8.8.8.8 from the device."
     }
   ]
 }

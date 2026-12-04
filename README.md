@@ -129,6 +129,33 @@ Nécessite `XRAY_CLIENT_ID` et `XRAY_CLIENT_SECRET` dans `.env` (générés depu
 python3 upload_xray.py results.json
 ```
 
+## Rapports de test autonomes (sans Jira / XRay)
+
+Chaque campagne produit son propre compte-rendu, sans aucun accès à Jira :
+
+```bash
+python3 run_tests.py --catalog examples/catalog.json --device axio2
+# -> reports/<horodatage>_axio2/report.html  (lisible dans un navigateur, hors-ligne)
+#                              report.md     (à coller dans un ticket / wiki)
+#                              results.json  (données complètes : device, versions, verdicts, durées)
+#                              results.csv   (tableur)
+```
+
+- La **GUI** génère le même rapport automatiquement en fin de campagne.
+- Le code retour de `run_tests.py` est `1` si au moins un test est `FAILED` (utilisable en CI).
+- Le JSON XRay n'est plus produit que si on le demande : `--out xray.json`.
+- `--report-dir <dossier>` change l'emplacement, `--no-report` désactive le rapport. `reports/` est gitignoré.
+- Le rapport relève l'identité du device (modèle, Android, kernel, build, n° de série) au moment du run.
+
+## Catalogues
+
+| Fichier | Contenu |
+|---|---|
+| `examples/catalog.json` | Catalogue principal, **automatique uniquement** (Axio4, Axio2, BSP Linux). `xray_ref` rappelle le ticket manuel dont un test automatise la partie automatisable. |
+| `tests/kernel66_axio4.json` | Campagne kernel 6.6 (Axio4, Android 8) |
+| `tests/kernel54_axio2.json` | Campagne kernel 5.4 (Axio2, Android 5) |
+| `manual_tests/catalog_manual.json` | Tests nécessitant un humain — **non exécutables pour l'instant** (voir `manual_tests/README.md`) |
+
 ## Ajouter un nouveau test au catalogue
 
 ### Test automatique
@@ -210,6 +237,9 @@ xray-results-import/
 ├── upload_xray.py           # Upload direct via API XRay (optionnel)
 ├── device.py                # Abstraction AndroidDevice (ADB + API 8200)
 ├── device_checks.py         # Fonctions check_* (Python ports des scripts bash)
+├── report.py                # Rapports autonomes HTML / Markdown / JSON / CSV
+├── manual_tests/            # Tests manuels (non exécutables) + README
+├── tests/                   # Tests unitaires hors-ligne + campagnes kernel
 ├── examples/
 │   ├── catalog.json         # Catalogue des tests et devices — modifie-le pour ajouter
 │   ├── manual_results.csv   # Exemple de CSV manuel

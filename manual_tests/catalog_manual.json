@@ -1,0 +1,538 @@
+{
+  "summary": "Tests manuels (observation ou intervention humaine)",
+  "runnable": false,
+  "note": "Ces tests ne sont PAS exécutables par l'outil pour l'instant. `automated_partially_by` liste les tests automatiques qui couvrent la partie automatisable.",
+  "devices": {
+    "axio4": {
+      "label": "Axio4",
+      "type": "android",
+      "model": "axio4",
+      "host": "10.42.0.118",
+      "adb_port": 5555,
+      "api_port": 8200
+    },
+    "axio2": {
+      "label": "Axio2",
+      "type": "android",
+      "model": "axio2",
+      "host": "10.42.0.235",
+      "adb_port": 5555,
+      "api_port": 8200
+    },
+    "opr": {
+      "label": "OPR",
+      "type": "android",
+      "model": "opr",
+      "host": "",
+      "adb_port": 5555,
+      "api_port": 8200
+    },
+    "opr2": {
+      "label": "OPR2",
+      "type": "android",
+      "model": "opr2",
+      "host": "",
+      "adb_port": 5555,
+      "api_port": 8200
+    },
+    "sunmi": {
+      "label": "Sunmi",
+      "type": "android",
+      "model": "sunmi",
+      "host": "",
+      "adb_port": 5555,
+      "api_port": 8200
+    },
+    "c_one_2": {
+      "label": "C-One²",
+      "type": "android",
+      "model": "c-one-2",
+      "host": "",
+      "adb_port": 5555,
+      "api_port": 8200
+    },
+    "infigo": {
+      "label": "infigo",
+      "type": "android",
+      "model": "infigo",
+      "host": "",
+      "adb_port": 5555,
+      "api_port": 8200
+    },
+    "opr_linux": {
+      "label": "OPR (Linux)",
+      "type": "linux",
+      "model": "opr",
+      "host": "",
+      "ssh_port": 22,
+      "ssh_user": "root",
+      "ssh_key": ""
+    },
+    "opr2_linux": {
+      "label": "OPR2 (Linux)",
+      "type": "linux",
+      "model": "opr2",
+      "host": "",
+      "ssh_port": 22,
+      "ssh_user": "root",
+      "ssh_key": ""
+    },
+    "axio4_linux": {
+      "label": "Axio4 (Linux)",
+      "type": "linux",
+      "model": "axio4",
+      "host": "",
+      "ssh_port": 22,
+      "ssh_user": "root",
+      "ssh_key": ""
+    }
+  },
+  "tests": [
+    {
+      "key": "TOTEX-2872",
+      "name": "[Picocom] Serial debug connection",
+      "tags": [
+        "non-reg",
+        "serial"
+      ],
+      "type": "manual",
+      "instructions": "1. Brancher le câble série (USB-UART) entre la station de test et le port debug du device\n2. Identifier le port sur la station (ex: `ls /dev/ttyUSB*`)\n3. Lancer picocom, par exemple :\n   picocom /dev/ttyUSB0 -b 115200\n4. Vérifier qu'un prompt shell (ou des logs) apparaît dans le terminal\n5. Taper une commande (ex: `uname -a`) et vérifier la réponse\n6. Quitter picocom : Ctrl-A puis Ctrl-X",
+      "automated_partially_by": [
+        "AUTO-SER-01"
+      ],
+      "why_manual": "observation ou action humaine requise (voir instructions)"
+    },
+    {
+      "key": "TOTEX-2877",
+      "name": "USB port export",
+      "tags": [
+        "non-reg",
+        "hardware"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "axio4"
+      ],
+      "instructions": "1. Insert a USB stick in the side port\n2. Verify it is detected in /mnt/sdcard/usb\n3. Try copying a file to the stick",
+      "automated_partially_by": [
+        "AUTO-USB-01"
+      ],
+      "why_manual": "observation ou action humaine requise (voir instructions)"
+    },
+    {
+      "key": "TOTEX-2878",
+      "name": "[RTC] RTC wake up",
+      "tags": [
+        "non-reg",
+        "rtc"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "axio4"
+      ],
+      "instructions": "1. Schedule an RTC wake-up in 60s\n2. Power the device off\n3. Verify it wakes up automatically at the scheduled time",
+      "automated_partially_by": [],
+      "why_manual": "extinction physique du device"
+    },
+    {
+      "key": "TOTEX-2879",
+      "name": "[RTC] Date & Time restoration",
+      "tags": [
+        "non-reg",
+        "rtc"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "axio4"
+      ],
+      "instructions": "1. Note the current date/time\n2. Power off and unplug the device for 30s\n3. Power it on and verify date/time persisted",
+      "automated_partially_by": [
+        "AUTO-RTC-01"
+      ],
+      "why_manual": "observation ou action humaine requise (voir instructions)"
+    },
+    {
+      "key": "TOTEX-2881",
+      "name": "[Maintenance] Touchscreen",
+      "tags": [
+        "non-reg",
+        "maintenance",
+        "visual"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "axio4"
+      ],
+      "instructions": "1. Launch maintenance:\n   adb shell am start -a com.parkeon.app.maintenance -e loginMethod AUTO_LOGIN -e login m -e password m\n2. Tap each corner of the screen, then the center\n3. Verify each tap registers and there are no dead zones",
+      "automated_partially_by": [
+        "AUTO-TS-01"
+      ],
+      "why_manual": "observation ou action humaine requise (voir instructions)"
+    },
+    {
+      "key": "TOTEX-2882",
+      "name": "[Maintenance] Sound",
+      "tags": [
+        "non-reg",
+        "maintenance",
+        "audio"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "axio4"
+      ],
+      "instructions": "1. Open maintenance app and navigate to Sound test\n2. Verify all tones play correctly through the speaker",
+      "automated_partially_by": [
+        "AUTO-AUD-01"
+      ],
+      "why_manual": "observation ou action humaine requise (voir instructions)"
+    },
+    {
+      "key": "TOTEX-2883",
+      "name": "[Maintenance] Card detection",
+      "tags": [
+        "non-reg",
+        "maintenance"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "axio4"
+      ],
+      "instructions": "1. Open maintenance app and navigate to Card test\n2. Insert various cards (transit, bank, etc.) in the reader\n3. Verify each is detected and read correctly",
+      "automated_partially_by": [
+        "AUTO-NFC-01"
+      ],
+      "why_manual": "observation ou action humaine requise (voir instructions)"
+    },
+    {
+      "key": "TOTEX-35005",
+      "name": "[BSP] Enable ignition",
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "1. Log in to the device\n2. In flb_shell, run: api.data_hub.set('power.ign.enable', True)\n3. Watch the device logs: journalctl -f\nExpected: a log message indicates that ignition is now enabled",
+      "automated_partially_by": [],
+      "why_manual": "configuration + observation des logs en shell BSP"
+    },
+    {
+      "key": "TOTEX-35006",
+      "name": "[BSP] check ignition shutdown and powerup",
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg",
+        "slow",
+        "reboot"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "Prerequisite: ignition must be enabled — in flb_shell, api.data_hub.get('power.ign.enable') must return True\n1. Watch the logs: journalctl -f\n2. Set the ignition switch to the OFF position\n   Expected: a log message says the ignition signal is now OFF and the device is going to shut down\n3. Once the device is shut down, set the ignition switch to ON\n   Expected: the device boots",
+      "automated_partially_by": [],
+      "why_manual": "coupure physique de l'ignition"
+    },
+    {
+      "key": "TOTEX-35138",
+      "name": "[BSP] Serial debug connection",
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "1. Plug a debug cable on the device\n2. In a terminal, run: picocom -b 115200 /dev/ttyUSB0\n   Expected: the device login prompt is displayed\n3. Enter the login and password\n   Expected: access to the device and to the debug logs",
+      "automated_partially_by": [
+        "AUTO-SER-01"
+      ],
+      "why_manual": "observation ou action humaine requise (voir instructions)"
+    },
+    {
+      "key": "TOTEX-35140",
+      "name": "[BSP] Installation from scratch",
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg",
+        "slow",
+        "reboot"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "1. Create an SD card with the BSP to load (see the bootable-image documentation: http://afc-srv109.besancon.parkeon.com/linux/flb-devices/trunk/devices/bootable.html)\n2. Plug the SD card into the device and power it\nExpected: the device boots properly on the kernel that has been loaded",
+      "automated_partially_by": [],
+      "why_manual": "carte SD à créer, installation physique"
+    },
+    {
+      "key": "TOTEX-35141",
+      "name": "[BSP] Touchscreen tests",
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "No maintenance procedure tests the whole screen yet, but you can:\n1. Touch the screen at different places to check that the screen saver is disabled\n2. Enter Maintenance using the touchscreen method\nExpected: the screen reacts properly to your actions",
+      "automated_partially_by": [
+        "AUTO-TS-01"
+      ],
+      "why_manual": "observation ou action humaine requise (voir instructions)"
+    },
+    {
+      "key": "TOTEX-35142",
+      "name": "[BSP] LEDs tests",
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "Check that the LEDs are on and show the right colors in nominal cases:\n- Blue when in service\n- Green when a card is validated\n- Red when validation fails, or when the device is in Maintenance or Out of service\nExpected: each action on the device turns the right LED color on",
+      "automated_partially_by": [
+        "AUTO-LED-01"
+      ],
+      "why_manual": "observation ou action humaine requise (voir instructions)"
+    },
+    {
+      "key": "TOTEX-35143",
+      "name": "[BSP] NFC target / card detection",
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "If the device is out of service for lack of A1000 data (city_id, currency code, etc.):\n  - In flb_shell, disable the op feature: api.data_hub.set('validation.features.op.enable', False)\n  - Validate a transport card\nOtherwise / additionally:\n  - Enter Maintenance and run: nfc_nl_demo, then present a card\nExpected: cards are detected properly",
+      "automated_partially_by": [
+        "AUTO-NFC-01"
+      ],
+      "why_manual": "observation ou action humaine requise (voir instructions)"
+    },
+    {
+      "key": "TOTEX-35144",
+      "name": "[BSP] Dallas writing and reading",
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "Read:\n1. Go to /sys/bus/w1/23****/eeprom and cat the eeprom\n   Expected: information is displayed\nWrite:\n2. On the device, run: pap-device-demo-minimals\n3. Set data in the different fields and validate\n4. cat /sys/bus/w1/23****/eeprom again\n   Expected: the information entered previously is displayed",
+      "automated_partially_by": [
+        "AUTO-DAL-01"
+      ],
+      "why_manual": "observation ou action humaine requise (voir instructions)"
+    },
+    {
+      "key": "TOTEX-35147",
+      "name": "[BSP] Supercap status on power failure",
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "Provoke a power failure, either by turning the ignition off (feature must be enabled) or by unplugging the power cable. In the device, run:\n  cat /sys/class/power_supply/external/ign\n  cat /sys/class/power_supply/supercap/status\nExpected:\n- during a power failure (cable unplugged): 0 / Discharging\n- when the ignition is turned off: 0 / Full\n- device on, no power failure: 1 / Full",
+      "automated_partially_by": [
+        "AUTO-PWR-01"
+      ],
+      "why_manual": "observation ou action humaine requise (voir instructions)"
+    },
+    {
+      "key": "TOTEX-35148",
+      "name": "[BSP] Screen backlight brightness",
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "1. Modify the data_hub key screen.backlight.brightness\n2. Auto mode: check that screen.backlight.auto is True, then hide / light the brightness sensor\nExpected: the screen brightness changes",
+      "automated_partially_by": [
+        "AUTO-DISP-01"
+      ],
+      "why_manual": "observation ou action humaine requise (voir instructions)"
+    },
+    {
+      "key": "TOTEX-35151",
+      "name": "[BSP] Bsp upgrade from version to snapshot",
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg",
+        "slow",
+        "reboot"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "1. Install a BSP version older than the snapshot you want to test\n2. Push the BSP snapshot .zip into the device installer and reboot\nExpected: the device installs the snapshot version of the BSP properly and boots correctly",
+      "automated_partially_by": [],
+      "why_manual": "installation BSP et observation"
+    },
+    {
+      "key": "TOTEX-35152",
+      "name": "[BSP] Installation of an application",
+      "tags": [
+        "bsp",
+        "linux",
+        "non-reg",
+        "slow",
+        "reboot"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "Two ways to test:\nA. With the installer\n  1. Push the demo package .zip on the device at /opt/installer/downloads\n  2. Reboot the device\n  Expected: the device installs the application at restart\nB. With dpkg\n  1. Push the demo .deb file on the device at /tmp\n  2. Go to ~/tmp and check that the .deb is there\n  3. Run: dpkg -i [demo_application_file.deb]\n  Expected: the installation of the application starts",
+      "automated_partially_by": [],
+      "why_manual": "installation d'application sur Linux BSP"
+    },
+    {
+      "key": "TOTEX-37319",
+      "name": "[Ignition] Detecting ignition signal state changes (hardware level)",
+      "tags": [
+        "ignition",
+        "linux",
+        "non-reg"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "Verify that GPIO xin_1 correctly reflects the physical state of the ignition signal applied at the input.",
+      "automated_partially_by": [],
+      "why_manual": "signal d'ignition physique"
+    },
+    {
+      "key": "TOTEX-37320",
+      "name": "[Ignition] Enabling ignition monitoring at the software level",
+      "tags": [
+        "ignition",
+        "linux",
+        "non-reg"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "Verify that the power.ign.enable parameter enables/disables the application's handling of the ignition signal.\nPreconditions:\n- flb_pap (or pap_device_demo) application running on the device\n- access to flb_shell to query the data_hub\n1. Read the current value: api.data_hub.get(\"power.ign.enable\")\n   Expected: a boolean (True/False) is returned without error\n2. Set the parameter to True: api.data_hub.set(\"power.ign.enable\", True)\n   Expected: update confirmed\n3. Set the parameter to False: api.data_hub.set(\"power.ign.enable\", False)\n   Expected: update confirmed",
+      "automated_partially_by": [],
+      "why_manual": "ignition + observation"
+    },
+    {
+      "key": "TOTEX-37321",
+      "name": "[Ignition] Delayed shutdown triggered by loss of the ignition signal",
+      "tags": [
+        "ignition",
+        "linux",
+        "non-reg",
+        "slow",
+        "reboot"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "Verify that with power.ign.enable = True, cutting the ignition signal triggers a shutdown countdown lasting power.ign.delay_before_shutdown.\nPreconditions:\n- power.ign.enable = True\n- power.ign.delay_before_shutdown set to a known value (ex: 10s) to ease testing\n- application running, ignition signal initially ON\n- access to live application logs (journalctl -f)\n1. Verify the initial state (ignition ON, system active)\n   Expected: no shutdown procedure in progress\n2. Cut the ignition signal (external signal -> OFF)\n   Expected: an ignition loss detection event/log appears\n3. Wait for power.ign.delay_before_shutdown seconds (ex: 10s)\n   Expected: the system triggers the shutdown procedure once the delay is reached\n4. Check the final state of the device\n   Expected: device off / shutting down as expected",
+      "automated_partially_by": [],
+      "why_manual": "coupure de l'ignition"
+    },
+    {
+      "key": "TOTEX-37322",
+      "name": "[Ignition] Shutdown cancelled if ignition returns during the delay",
+      "tags": [
+        "ignition",
+        "linux",
+        "non-reg"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "Verify that restoring the ignition signal during the grace period cancels the shutdown procedure.\nPreconditions:\n- power.ign.enable = True\n- power.ign.delay_before_shutdown long enough to allow the action (ex: 30s)\n- application running, ignition signal initially ON\n1. Cut the ignition signal\n   Expected: shutdown countdown started (logs)\n2. Wait for half the configured delay\n   Expected: countdown still in progress, device still active\n3. Restore the ignition signal\n   Expected: a shutdown cancellation event appears in the logs\n4. Wait beyond the original delay\n   Expected: the device remains active, no shutdown occurs",
+      "automated_partially_by": [],
+      "why_manual": "coupure/retour de l'ignition"
+    },
+    {
+      "key": "TOTEX-37323",
+      "name": "[Ignition] Ignition disabled: signal ignored by the application",
+      "tags": [
+        "ignition",
+        "linux",
+        "non-reg"
+      ],
+      "type": "manual",
+      "applies_to": [
+        "opr_linux",
+        "opr2_linux",
+        "axio4_linux"
+      ],
+      "instructions": "Verify that with power.ign.enable = False, changes to the ignition signal have no effect on the system state.\nPreconditions:\n- power.ign.enable = False\n- application running, ignition signal initially ON\n1. Cut the ignition signal\n   Expected: no shutdown event triggered, no ignition-handling log entry\n2. Wait significantly longer than the usual power.ign.delay_before_shutdown\n   Expected: the device remains active and functional\n3. Restore the ignition signal\n   Expected: no state change observed",
+      "automated_partially_by": [],
+      "why_manual": "signal d'ignition physique"
+    }
+  ]
+}

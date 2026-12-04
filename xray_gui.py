@@ -39,6 +39,7 @@ from device import ConnCheck, Device, device_from_catalog_entry  # noqa: E402
 import device_checks  # noqa: E402
 from device_checks import CHECKS, run_check  # noqa: E402
 from merge_results import build_xray_json, now_iso  # noqa: E402
+from report import write_reports  # noqa: E402
 
 
 # ─── Config & HTTP helpers ────────────────────────────────────────────────
@@ -747,6 +748,14 @@ class XRayGUI(tk.Tk):
         except Exception as e:
             messagebox.showerror("Catalog", f"Cannot read catalog: {e}")
             return
+        if self.catalog.get("runnable") is False:
+            messagebox.showinfo(
+                "Catalog",
+                "Ce catalogue n'est pas exécutable pour l'instant :\n"
+                f"{self.catalog.get('note', 'ses tests nécessitent un humain')}",
+            )
+            self.catalog = None
+            return
         devices = self.catalog.get("devices", {})
         if devices and not all(isinstance(v, dict) for v in devices.values()):
             messagebox.showerror(
@@ -1212,6 +1221,21 @@ class XRayGUI(tk.Tk):
             f"Campagne terminée — PASSED={n_pass} FAILED={n_fail} TODO={n_todo}",
             tag=overall_tag,
         )
+        # Own report (HTML / Markdown / JSON / CSV) — no Jira or XRay involved.
+        try:
+            device = self._build_device_from_ui()
+            key = self.device_key_var.get() or "device"
+            campaign = f"{(self.catalog or {}).get('summary', 'Campaign')} — {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+            folder = write_reports(
+                self._test_results, (self.catalog or {}).get("tests", []),
+                Path(__file__).resolve().parent / "reports",
+                campaign=campaign, device=device, device_key=key,
+            )
+            self._log(f"Rapport écrit : {folder / 'report.html'}")
+            if messagebox.askyesno("Rapport", f"Rapport généré :\n{folder}\n\nL'ouvrir dans le navigateur ?"):
+                webbrowser.open((folder / "report.html").as_uri())
+        except Exception as e:  # never lose the campaign because of the report
+            self._log(f"Rapport non généré : {e}", tag="failed")
 
     # ─── JSON generation ───
 
