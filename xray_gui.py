@@ -1231,9 +1231,12 @@ class XRayGUI(tk.Tk):
                 Path(__file__).resolve().parent / "reports",
                 campaign=campaign, device=device, device_key=key,
             )
-            self._log(f"Rapport écrit : {folder / 'report.html'}")
-            if messagebox.askyesno("Rapport", f"Rapport généré :\n{folder}\n\nL'ouvrir dans le navigateur ?"):
-                webbrowser.open((folder / "report.html").as_uri())
+            main_report = folder / "report.pdf"
+            if not main_report.exists():  # no Chrome/Chromium: fall back to the HTML report
+                main_report = folder / "report.html"
+            self._log(f"Rapport écrit : {main_report}")
+            if messagebox.askyesno("Rapport", f"Rapport généré :\n{main_report}\n\nL'ouvrir ?"):
+                webbrowser.open(main_report.as_uri())
         except Exception as e:  # never lose the campaign because of the report
             self._log(f"Rapport non généré : {e}", tag="failed")
 

@@ -135,12 +135,14 @@ Chaque campagne produit son propre compte-rendu, sans aucun accès à Jira :
 
 ```bash
 python3 run_tests.py --catalog examples/catalog.json --device axio2
-# -> reports/<horodatage>_axio2/report.html  (lisible dans un navigateur, hors-ligne)
+# -> reports/<horodatage>_axio2/report.pdf   (format principal, à envoyer tel quel)
+#                              report.html  (même rapport, autonome, hors-ligne)
 #                              report.md     (à coller dans un ticket / wiki)
 #                              results.json  (données complètes : device, versions, verdicts, durées)
 #                              results.csv   (tableur)
 ```
 
+- Le **PDF** est le format de référence (généré via Chrome/Chromium headless ; sans navigateur installé, seul le HTML est produit).
 - La **GUI** génère le même rapport automatiquement en fin de campagne.
 - Le code retour de `run_tests.py` est `1` si au moins un test est `FAILED` (utilisable en CI).
 - Le JSON XRay n'est plus produit que si on le demande : `--out xray.json`.

@@ -233,7 +233,11 @@ def main() -> int:
             results, catalog.get("tests", []), args.report_dir,
             campaign=summary, device=device, device_key=device_key,
         )
-        print(f"\nReport: {folder / 'report.html'}", file=sys.stderr)
+        main_report = folder / "report.pdf"
+        if not main_report.exists():
+            print("\nwarning: no PDF (Chrome/Chromium not found) — falling back to HTML", file=sys.stderr)
+            main_report = folder / "report.html"
+        print(f"\nReport: {main_report}", file=sys.stderr)
     counts = {s: sum(1 for r in results.values() if r["status"] == s) for s in ("PASSED", "FAILED", "TODO")}
     print(f"Result: {counts['PASSED']} passed, {counts['FAILED']} failed, {counts['TODO']} todo", file=sys.stderr)
 
