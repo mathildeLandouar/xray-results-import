@@ -136,7 +136,11 @@ def render_markdown(meta: dict, rows: list[dict]) -> str:
             first = r["comment"].splitlines()[0][:300] if r["comment"] else ""
             lines.append(f"- **{r['key']}** {r['name']} — {first}")
     lines += ["", "## All tests", "", "| Status | Key | Test | Duration | Detail |", "|---|---|---|---|---|"]
+    last_campaign = None
     for r in rows:
+        if r.get("campaign") and r["campaign"] != last_campaign:
+            last_campaign = r["campaign"]
+            lines.append(f"| | | **{last_campaign}** | | |")
         detail = (r["comment"].splitlines() or [""])[0][:200].replace("|", "\\|")
         name = r["name"].replace("|", "\\|")
         lines.append(f"| {r['status']} | {r['key']} | {name} | {_fmt_dur(r['duration_s'])} | {detail} |")
@@ -154,7 +158,11 @@ def render_html(meta: dict, rows: list[dict]) -> str:
         if dev.get(k)
     )
     body = []
+    last_campaign = None
     for r in rows:
+        if r.get("campaign") and r["campaign"] != last_campaign:
+            last_campaign = r["campaign"]
+            body.append(f'<tr class="sec"><td colspan="5"><b>{e(last_campaign)}</b></td></tr>')
         refs = f' <small>(XRay {e(", ".join(r["xray_ref"]))})</small>' if r["xray_ref"] else ""
         tip = e(r["description"]) if r["description"] else ""
         comment = e(r["comment"])
@@ -179,7 +187,7 @@ main{{max-width:1100px;margin:auto}} h1{{margin:0 0 4px;font-size:22px}}
 table{{width:100%;border-collapse:collapse;margin-top:8px}} th,td{{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}}
 th{{color:var(--mut);font-weight:600}} .b{{color:#fff;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600}}
 .tags,small{{color:var(--mut);font-size:12px}} .c{{font-size:12px;word-break:break-word;max-width:420px}} .num{{white-space:nowrap}}
-code{{font-size:12px}}
+code{{font-size:12px}} tr.sec td{{background:var(--card);padding-top:14px}}
 </style></head><body><main>
 <h1>{e(meta['campaign'])}</h1>
 <div style="color:var(--mut)">{e(meta['generated_at'])}</div>
@@ -219,6 +227,31 @@ def render_pdf(html_path: Path) -> Path | None:
     return pdf if pdf.exists() and pdf.stat().st_size > 0 else None
 
 
+def combine_reports(folders: list[Path], out_root: Path, *, title: str, device_key: str = "device") -> Path:
+    """Merge several report folders (results.json) of the same device into one report.
+
+    Each source campaign becomes a titled section; the summary is recomputed over all rows.
+    """
+    rows: list[dict] = []
+    device: dict = {}
+    for folder in folders:
+        data = json.loads((Path(folder) / "results.json").read_text(encoding="utf-8"))
+        device = device or data.get("device", {})
+        for r in data["results"]:
+            rows.append({**r, "campaign": data["campaign"]})
+    now = datetime.now(timezone.utc)
+    slug = re.sub(r"[^A-Za-z0-9_.-]+", "-", device_key).strip("-") or "device"
+    out = Path(out_root) / f"{now.strftime('%Y%m%dT%H%M%SZ')}_{slug}_combined"
+    out.mkdir(parents=True, exist_ok=True)
+    meta = {"campaign": title, "generated_at": now.strftime("%Y-%m-%d %H:%M:%S UTC"),
+            "device": device, "summary": _summary(rows)}
+    (out / "report.html").write_text(render_html(meta, rows), encoding="utf-8")
+    (out / "report.md").write_text(render_markdown(meta, rows), encoding="utf-8")
+    (out / "results.json").write_text(json.dumps({**meta, "results": rows}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    render_pdf(out / "report.html")
+    return out
+
+
 def write_reports(
     results: dict,
     tests: list[dict],
@@ -255,3 +288,14 @@ def write_reports(
                         r["start"], r["finish"], " ".join(r["tags"]), r["comment"].replace("\n", " ")])
     render_pdf(folder / "report.html")
     return folder
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(description="Merge several campaign report folders into one combined report.")
+    ap.add_argument("folders", nargs="+", type=Path, help="report folders (each containing results.json)")
+    ap.add_argument("--title", required=True)
+    ap.add_argument("--device-key", default="device")
+    ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parent / "reports")
+    a = ap.parse_args()
+    print(combine_reports(a.folders, a.out, title=a.title, device_key=a.device_key))

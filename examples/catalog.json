@@ -6,7 +6,7 @@
       "label": "Axio4",
       "type": "android",
       "model": "axio4",
-      "host": "10.42.0.118",
+      "host": "10.42.0.237",
       "adb_port": 5555,
       "api_port": 8200
     },
