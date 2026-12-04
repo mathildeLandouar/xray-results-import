@@ -9,6 +9,7 @@ folder:
         report.md     the same in Markdown (paste into a ticket / wiki / PR)
         results.json  full machine-readable record (device info + every verdict)
         results.csv   one line per test (spreadsheet friendly)
+        report.pdf    same as report.html, ready to e-mail (needs Chrome/Chromium)
 
 `results` is the dict the runner already produces:
     {test_key: {"status": PASSED|FAILED|TODO, "comment": str, "start": iso, "finish": iso}}
@@ -22,6 +23,9 @@ import csv
 import html
 import json
 import re
+import shutil
+import subprocess
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -165,7 +169,8 @@ def render_html(meta: dict, rows: list[dict]) -> str:
 <title>{e(meta['campaign'])}</title>
 <style>
 :root{{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d0d7de;--card:#f6f8fa}}
-@media (prefers-color-scheme:dark){{:root{{--bg:#0d1117;--fg:#e6edf3;--mut:#8b949e;--line:#30363d;--card:#161b22}}}}
+@media print{{:root{{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d0d7de;--card:#f6f8fa}} body{{padding:0;font-size:12px}} tr{{break-inside:avoid}}}}
+@media screen and (prefers-color-scheme:dark){{:root{{--bg:#0d1117;--fg:#e6edf3;--mut:#8b949e;--line:#30363d;--card:#161b22}}}}
 body{{font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:24px 16px}}
 main{{max-width:1100px;margin:auto}} h1{{margin:0 0 4px;font-size:22px}}
 .cards{{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}}
@@ -191,6 +196,27 @@ code{{font-size:12px}}
 <tbody>{''.join(body)}</tbody></table>
 </main></body></html>
 """
+
+
+def render_pdf(html_path: Path) -> Path | None:
+    """report.html -> report.pdf with headless Chrome/Chromium (None when unavailable).
+
+    The HTML itself is already self-contained; the PDF is the easy one to e-mail.
+    """
+    browser = next((b for b in ("google-chrome", "chromium", "chromium-browser") if shutil.which(b)), None)
+    if not browser:
+        return None
+    pdf = html_path.with_suffix(".pdf")
+    try:
+        with tempfile.TemporaryDirectory() as profile:
+            subprocess.run(
+                [browser, "--headless", "--disable-gpu", "--no-sandbox", f"--user-data-dir={profile}",
+                 "--no-pdf-header-footer", f"--print-to-pdf={pdf}", html_path.resolve().as_uri()],
+                capture_output=True, timeout=60, check=False,
+            )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return pdf if pdf.exists() and pdf.stat().st_size > 0 else None
 
 
 def write_reports(
@@ -227,4 +253,5 @@ def write_reports(
             w.writerow([r["key"], r["name"], r["status"],
                         "" if r["duration_s"] is None else r["duration_s"],
                         r["start"], r["finish"], " ".join(r["tags"]), r["comment"].replace("\n", " ")])
+    render_pdf(folder / "report.html")
     return folder
