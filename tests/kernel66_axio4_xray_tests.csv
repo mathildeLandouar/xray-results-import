@@ -1,0 +1,25 @@
+Summary,Description,Test Type,Labels,Provisional key
+Kernel 6.6 is running (uname),Verify uname -r reports the 6.6 kernel installed by the BSP snapshot.,Generic,non-reg kernel smoke,KRN66-01
+Android boot completes (sys.boot_completed),sys.boot_completed must be 1.,Generic,non-reg kernel boot,KRN66-02
+Boot time is below 120 s,boot_completed reached in less than 120 s according to dmesg.,Generic,non-reg kernel boot,KRN66-03
+Bootlog is present and has no UNKNOWN entry,/dev/pkn_bootlog non-empty and without UNKNOWN.,Generic,non-reg kernel boot,KRN66-04
+No kernel oops/panic/lockup/OOM/storage error in dmesg,"dmesg has no panic, oops, BUG, call trace, lockup, RCU stall, OOM or eMMC/EXT4 error.",Generic,non-reg kernel stability,KRN66-05
+No LogExporter error in logcat,No 'E LogExporter' line in logcat.,Generic,non-reg kernel logs,KRN66-06
+RTC is readable and in sync with system clock,rtc0 (m41t80) within 120 s of system time.,Generic,non-reg kernel rtc,KRN66-07
+eMMC health indicators are normal,life_time <= 0x05 and pre_eol_info = 0x01.,Generic,non-reg kernel storage,KRN66-08
+Mounts present and /data write/read-back integrity,"Write 8 MB to /data, drop caches, compare md5.",Generic,non-reg kernel storage,KRN66-09
+Ethernet link is up at 100 Mbps or more without errors,"eth0 up, IPv4, no rx/tx errors, negotiated speed >= 100 Mbps.",Generic,non-reg kernel network,KRN66-10
+Device answers ping from the test PC,ICMP reachability.,Generic,non-reg kernel network,KRN66-11
+Device reaches the internet (8.8.8.8),Routing and DNS-free reachability from the device.,Generic,non-reg kernel network,KRN66-12
+All expected USB devices enumerate,"Hub, Axio4 companion, Wi-Fi module, Opticon barcode reader and EG25-G modem enumerate.",Generic,non-reg kernel usb,KRN66-13
+Expected tty/i2c/rtc/mmc/watchdog nodes exist in /dev,"ttymxc0-3, ttyACM0, ttyUSB0, cdc-wdm0, i2c-1/2, rtc0, mmcblk0/1, watchdog0.",Generic,non-reg kernel drivers,KRN66-14
+Touchscreen is registered and firmware is up to date,"EETI touch input present, fw_state = uptodate.",Generic,non-reg kernel touchscreen,KRN66-15
+SoC temperature and memory are sane,"Temperature < 85 C, MemAvailable >= 15%, both CPUs online.",Generic,non-reg kernel stability,KRN66-16
+GPIO ignition input is readable,/sys/pkn_links/gpio/ign/value readable.,Generic,non-reg kernel gpio,KRN66-17
+GPIO xout_1 read/write round trip,Toggle xout_1 and read it back.,Generic,non-reg kernel gpio,KRN66-18
+Brightness API POST/GET round trip,Backlight setting through the 8200 API.,Generic,non-reg kernel display,KRN66-19
+SAM1 is detected,SAM1 answers through the device API.,Generic,non-reg kernel contactless,KRN66-20
+Dallas iButton is read,Requires an iButton presented on the reader.,Generic,non-reg kernel dallas needs-ibutton,KRN66-21
+Ignition configuration API returns 0 or 1,Requires the device configuration (useIgnition) to be provisioned.,Generic,non-reg kernel ignition needs-config,KRN66-22
+"5 min CPU soak: no reboot, no kernel error","Two busy loops for 300 s, then dmesg re-checked.",Generic,non-reg kernel stability slow,KRN66-23
+"Reboot: A4C boot confirm is accepted, no second reboot",Full reboot; the A4C must not reboot the device again within 60 s.,Generic,non-reg kernel boot reboot slow,KRN66-24

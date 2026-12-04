@@ -42,9 +42,18 @@ import json
 import sys
 from pathlib import Path
 
-from device import AndroidDevice, device_from_catalog_entry
-from device_checks import CHECKS, run_check
+from device import Device, device_from_catalog_entry
+from device_checks import CHECKS, run_check, test_supports
 from merge_results import build_xray_json, now_iso, read_junit
+
+
+def prompt_human(message: str) -> bool:
+    """Prompter for hybrid checks: Enter = action done, s = decline (also on EOF)."""
+    print(f"\n  >> ACTION: {message}")
+    try:
+        return input("  [Enter] done / [s]kip: ").strip().lower() not in ("s", "skip")
+    except EOFError:
+        return False
 
 
 def prompt_manual(test: dict) -> tuple[str, str] | None:
@@ -72,7 +81,7 @@ def prompt_manual(test: dict) -> tuple[str, str] | None:
     return status, comment
 
 
-def pick_device(devices_map: dict, requested: str | None) -> tuple[str, AndroidDevice]:
+def pick_device(devices_map: dict, requested: str | None) -> tuple[str, Device]:
     if not devices_map:
         sys.exit("catalog has no `devices` block — fill one in (see templates/catalog.json)")
     if requested:
@@ -125,6 +134,7 @@ def main() -> int:
     devices_map = catalog.get("devices", {})
 
     device_key, device = pick_device(devices_map, args.device)
+    device.prompter = prompt_human
     print(f"Selected device: {device.label} ({device_key}) — {device.host}")
 
     if not args.no_connection_check:
@@ -136,6 +146,7 @@ def main() -> int:
 
     # Filter tests by device + by --filter
     tests = [t for t in tests if "applies_to" not in t or device_key in t["applies_to"]]
+    tests = [t for t in tests if test_supports(t, device.kind)]
     if args.filter:
         wanted = {k.strip() for k in args.filter.split(",") if k.strip()}
         tests = [t for t in tests if t["key"] in wanted]
@@ -175,7 +186,7 @@ def main() -> int:
                     comment = f"unknown check {check_name!r} (available: {sorted(CHECKS)})"
                 else:
                     print(f"  → {check_name}({device.host})")
-                    status, comment = run_check(check_name, device)
+                    status, comment = run_check(check_name, device, test.get("params"))
                     print(f"  -> {status}")
                     if comment:
                         snippet = comment.splitlines()[0][:160]

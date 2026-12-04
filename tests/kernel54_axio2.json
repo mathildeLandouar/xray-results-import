@@ -1,0 +1,371 @@
+{
+  "summary": "Kernel 5.4 non-regression on Axio2 / Android 5 (BSP snapshot svn9614)",
+  "project": "TOTEX",
+  "devices": {
+    "axio2_k54": {
+      "label": "Axio2 Android 5 - kernel 5.4.256",
+      "type": "android",
+      "model": "axio2",
+      "host": "10.42.0.235",
+      "adb_port": 5555,
+      "api_port": 8200
+    }
+  },
+  "tests": [
+    {
+      "key": "KRN54-01",
+      "name": "Kernel 5.4 is running (uname)",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "smoke"
+      ],
+      "type": "auto",
+      "check": "check_kernel_version",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "Verify uname -r reports the 5.4 kernel installed by the BSP snapshot.",
+      "params": {
+        "expected_kernel": "5.4"
+      }
+    },
+    {
+      "key": "KRN54-02",
+      "name": "Android boot completes (sys.boot_completed)",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "boot"
+      ],
+      "type": "auto",
+      "check": "check_device_booted",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "sys.boot_completed must be 1."
+    },
+    {
+      "key": "KRN54-03",
+      "name": "Boot time is below 120 s",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "boot"
+      ],
+      "type": "auto",
+      "check": "check_boot_time",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "Android 5 does not log boot_completed in dmesg: boot_progress_enable_screen from the event log must be reached in less than 120 s."
+    },
+    {
+      "key": "KRN54-04",
+      "name": "Bootlog is present and has no UNKNOWN entry",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "boot"
+      ],
+      "type": "auto",
+      "check": "check_bootlog_integrity",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "/dev/pkn_bootlog non-empty and without UNKNOWN."
+    },
+    {
+      "key": "KRN54-05",
+      "name": "No kernel oops/panic/lockup/OOM/storage error in dmesg",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "stability"
+      ],
+      "type": "auto",
+      "check": "check_dmesg_kernel_health",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "No fatal kernel signature in dmesg since boot."
+    },
+    {
+      "key": "KRN54-06",
+      "name": "No LogExporter error in logcat",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "logs"
+      ],
+      "type": "auto",
+      "check": "check_log_exporter_errors",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "No 'E LogExporter' line in logcat.txt."
+    },
+    {
+      "key": "KRN54-07",
+      "name": "RTC is readable and in sync with system clock",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "rtc"
+      ],
+      "type": "auto",
+      "check": "check_rtc_system_clock",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "rtc0 within 120 s of the system clock.",
+      "params": {
+        "tolerance_s": 120
+      }
+    },
+    {
+      "key": "KRN54-08",
+      "name": "Mounts present and /data write/read-back integrity",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "storage"
+      ],
+      "type": "auto",
+      "check": "check_storage_rw",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "/system, /cache and /data mounted (no /vendor partition on Android 5); 8 MB written to /data and read back with identical md5.",
+      "params": {
+        "size_mb": 8,
+        "mounts": [
+          "/system",
+          "/cache",
+          "/data"
+        ]
+      }
+    },
+    {
+      "key": "KRN54-09",
+      "name": "Ethernet link is up without errors",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "network"
+      ],
+      "type": "auto",
+      "check": "check_ethernet_link",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "eth0 up with an IPv4 address and no rx/tx errors; negotiated speed is reported (the Axio2 LAN8710 PHY may negotiate 10 Mbps).",
+      "params": {
+        "min_speed_mbps": 10
+      }
+    },
+    {
+      "key": "KRN54-10",
+      "name": "Device answers ping from the test PC",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "network"
+      ],
+      "type": "auto",
+      "check": "check_ping",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "The device replies to ping from the test PC."
+    },
+    {
+      "key": "KRN54-11",
+      "name": "Device reaches the internet (8.8.8.8)",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "network"
+      ],
+      "type": "auto",
+      "check": "check_ping_internet",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "Ping 8.8.8.8 from the device."
+    },
+    {
+      "key": "KRN54-12",
+      "name": "USB host controller enumerates",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "usb"
+      ],
+      "type": "auto",
+      "check": "check_usb_enumeration",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "The EHCI root hub(s) enumerate (1d6b:0002). Add the VID:PID of peripherals plugged on the bench in params.expected.",
+      "params": {
+        "expected": [
+          "1d6b:0002"
+        ]
+      }
+    },
+    {
+      "key": "KRN54-13",
+      "name": "Expected tty/i2c/rtc/mmc/watchdog/SAM nodes exist in /dev",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "drivers"
+      ],
+      "type": "auto",
+      "check": "check_serial_nodes",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "ttymxc0-2, i2c-0..2, rtc0, mmcblk0, watchdog0, sam0 and sam1 present in /dev.",
+      "params": {
+        "nodes": [
+          "ttymxc0",
+          "ttymxc1",
+          "ttymxc2",
+          "i2c-0",
+          "i2c-1",
+          "i2c-2",
+          "rtc0",
+          "mmcblk0",
+          "watchdog0",
+          "sam0",
+          "sam1"
+        ]
+      }
+    },
+    {
+      "key": "KRN54-14",
+      "name": "Touchscreen is registered with its firmware",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "touchscreen"
+      ],
+      "type": "auto",
+      "check": "check_touchscreen_registered",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "Atmel maXTouch bound (/sys/pkn_links/main_touchscreen) and registered as a touch input device."
+    },
+    {
+      "key": "KRN54-15",
+      "name": "PMIC temperature and memory are sane",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "stability"
+      ],
+      "type": "auto",
+      "check": "check_soc_health",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "No SoC thermal zone on i.MX53: PMIC hwmon sensors (cpu_pmic temp3/temp11) below 85 C and at least 15% memory available.",
+      "params": {
+        "max_c": 85,
+        "temp_paths": [
+          "/sys/pkn_links/sensors/cpu_pmic/temp3_input",
+          "/sys/pkn_links/sensors/cpu_pmic/temp11_input"
+        ]
+      }
+    },
+    {
+      "key": "KRN54-16",
+      "name": "GPIO tray inputs are readable",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "gpio"
+      ],
+      "type": "auto",
+      "check": "check_gpio_inputs_readable",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "tray_in_1 and tray_in_2 exposed under /sys/pkn_links/gpio and reading 0 or 1 (read-only: outputs are not driven).",
+      "params": {
+        "gpios": [
+          "tray_in_1",
+          "tray_in_2"
+        ]
+      }
+    },
+    {
+      "key": "KRN54-17",
+      "name": "Brightness API POST/GET round trip",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "display"
+      ],
+      "type": "auto",
+      "check": "check_brightness_api_roundtrip",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "Brightness set through the API on port 8200 is read back."
+    },
+    {
+      "key": "KRN54-18",
+      "name": "SAM1 is detected",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "contactless"
+      ],
+      "type": "auto",
+      "check": "check_sam1_detected",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "GET /state/contactless/sam1 returns the SAM state."
+    },
+    {
+      "key": "KRN54-19",
+      "name": "Dallas 1-wire eeprom is readable",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "dallas"
+      ],
+      "type": "auto",
+      "check": "check_dallas_eeprom_read",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "1-wire family 23 eeprom found under /sys/bus/w1 and readable."
+    },
+    {
+      "key": "KRN54-20",
+      "name": "5 min CPU soak: no reboot, no kernel error",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "stability",
+        "slow"
+      ],
+      "type": "auto",
+      "check": "check_soak_stability",
+      "applies_to": [
+        "axio2_k54"
+      ],
+      "description": "5 minutes under CPU load (single-core CPU: 1 worker) with no reboot and no kernel error.",
+      "params": {
+        "duration_s": 300,
+        "stress_workers": 1
+      }
+    }
+  ]
+}

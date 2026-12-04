@@ -1,0 +1,21 @@
+Summary,Description,Test Type,Labels,Provisional key
+Kernel 5.4 is running (uname),Verify uname -r reports the 5.4 kernel installed by the BSP snapshot.,Generic,non-reg kernel smoke,KRN54-01
+Android boot completes (sys.boot_completed),sys.boot_completed must be 1.,Generic,non-reg kernel boot,KRN54-02
+Boot time is below 120 s,Android 5 does not log boot_completed in dmesg: boot_progress_enable_screen from the event log must be reached in less than 120 s.,Generic,non-reg kernel boot,KRN54-03
+Bootlog is present and has no UNKNOWN entry,/dev/pkn_bootlog non-empty and without UNKNOWN.,Generic,non-reg kernel boot,KRN54-04
+No kernel oops/panic/lockup/OOM/storage error in dmesg,No fatal kernel signature in dmesg since boot.,Generic,non-reg kernel stability,KRN54-05
+No LogExporter error in logcat,No 'E LogExporter' line in logcat.txt.,Generic,non-reg kernel logs,KRN54-06
+RTC is readable and in sync with system clock,rtc0 within 120 s of the system clock.,Generic,non-reg kernel rtc,KRN54-07
+Mounts present and /data write/read-back integrity,"/system, /cache and /data mounted (no /vendor partition on Android 5); 8 MB written to /data and read back with identical md5.",Generic,non-reg kernel storage,KRN54-08
+Ethernet link is up without errors,eth0 up with an IPv4 address and no rx/tx errors; negotiated speed is reported (the Axio2 LAN8710 PHY may negotiate 10 Mbps).,Generic,non-reg kernel network,KRN54-09
+Device answers ping from the test PC,The device replies to ping from the test PC.,Generic,non-reg kernel network,KRN54-10
+Device reaches the internet (8.8.8.8),Ping 8.8.8.8 from the device.,Generic,non-reg kernel network,KRN54-11
+USB host controller enumerates,The EHCI root hub(s) enumerate (1d6b:0002). Add the VID:PID of peripherals plugged on the bench in params.expected.,Generic,non-reg kernel usb,KRN54-12
+Expected tty/i2c/rtc/mmc/watchdog/SAM nodes exist in /dev,"ttymxc0-2, i2c-0..2, rtc0, mmcblk0, watchdog0, sam0 and sam1 present in /dev.",Generic,non-reg kernel drivers,KRN54-13
+Touchscreen is registered with its firmware,Atmel maXTouch bound (/sys/pkn_links/main_touchscreen) and registered as a touch input device.,Generic,non-reg kernel touchscreen,KRN54-14
+PMIC temperature and memory are sane,No SoC thermal zone on i.MX53: PMIC hwmon sensors (cpu_pmic temp3/temp11) below 85 C and at least 15% memory available.,Generic,non-reg kernel stability,KRN54-15
+GPIO tray inputs are readable,tray_in_1 and tray_in_2 exposed under /sys/pkn_links/gpio and reading 0 or 1 (read-only: outputs are not driven).,Generic,non-reg kernel gpio,KRN54-16
+Brightness API POST/GET round trip,Brightness set through the API on port 8200 is read back.,Generic,non-reg kernel display,KRN54-17
+SAM1 is detected,GET /state/contactless/sam1 returns the SAM state.,Generic,non-reg kernel contactless,KRN54-18
+Dallas 1-wire eeprom is readable,1-wire family 23 eeprom found under /sys/bus/w1 and readable.,Generic,non-reg kernel dallas,KRN54-19
+"5 min CPU soak: no reboot, no kernel error",5 minutes under CPU load (single-core CPU: 1 worker) with no reboot and no kernel error.,Generic,non-reg kernel stability slow,KRN54-20

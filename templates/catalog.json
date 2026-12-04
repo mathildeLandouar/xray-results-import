@@ -9,6 +9,15 @@
       "host": "10.42.0.118",
       "adb_port": 5555,
       "api_port": 8200
+    },
+    "gateway_t1": {
+      "label": "Linux gateway #1",
+      "type": "linux",
+      "model": "generic",
+      "host": "10.42.0.50",
+      "ssh_port": 22,
+      "ssh_user": "root",
+      "ssh_key": "~/.ssh/id_ed25519"
     }
   },
   "tests": [
@@ -26,6 +35,20 @@
       "tags": ["non-reg"],
       "type": "auto",
       "check": "check_kernel_version",
+      "applies_to": ["axio4_t1"]
+    },
+    {
+      "key": "TOTEX-ZZZZ",
+      "name": "Example — auto test with params (e.g. software upgrade)",
+      "tags": ["non-reg", "software-update", "slow", "reboot"],
+      "type": "auto",
+      "check": "check_software_update",
+      "params": {
+        "apk": "pkn_sw.zip",
+        "version_getprop": "ro.parkeon.sw.version",
+        "log_path": "/data/pkn_sw_update.log",
+        "logcat_grep": "SoftwareUpdater.*(SUCCESS|OK)"
+      },
       "applies_to": ["axio4_t1"]
     }
   ]

@@ -7,6 +7,10 @@
 *.real.xml
 *.real.json
 
+# Test artifacts (APK / packages à installer) — non versionnés
+test_artifacts/*
+!test_artifacts/README.md
+
 # Python
 __pycache__/
 *.pyc

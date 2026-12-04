@@ -4,7 +4,7 @@
 Workflow aligned with specs.odt:
   1. Paste a Test Run key (TOTEX-XXXXX) → tests in the catalog matching the
      TestRun's tests get auto-selected.
-  2. Pick / edit the device (type from dropdown, IP entered manually).
+  2. Pick / edit the device (Android or Linux, IP / ports / SSH user+key editable).
   3. "Valider sélection" runs the pre-flight checks.
   4. "Run tests" launches the campaign (only once validation passed).
   5. Results appear in the Status/Result columns of the test table.
@@ -19,6 +19,7 @@ Usage:
 from __future__ import annotations
 
 import base64
+import importlib
 import json
 import os
 import sys
@@ -34,7 +35,8 @@ from tkinter import filedialog, messagebox, scrolledtext, ttk
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from device import AndroidDevice, device_from_catalog_entry  # noqa: E402
+from device import ConnCheck, Device, device_from_catalog_entry  # noqa: E402
+import device_checks  # noqa: E402
 from device_checks import CHECKS, run_check  # noqa: E402
 from merge_results import build_xray_json, now_iso  # noqa: E402
 
@@ -114,6 +116,10 @@ class JiraClient:
 # ─── Interactive test runner (modal) ──────────────────────────────────────
 
 
+KIND_FILTER_ALL = "Tous"
+KIND_LABELS = {"android": "Android", "linux": "Linux"}  # catalog `type` → display
+
+
 class CampaignRunner(tk.Toplevel):
     """Modal that walks through each selected test. Calls per_test_cb after each
     test so the main GUI can update its Status/Result columns live."""
@@ -122,7 +128,7 @@ class CampaignRunner(tk.Toplevel):
         self,
         parent: tk.Tk,
         tests: list[dict],
-        device: AndroidDevice,
+        device: Device,
         per_test_cb=None,
         on_done=None,
     ):
@@ -166,6 +172,7 @@ class CampaignRunner(tk.Toplevel):
         self._build_manual_buttons()
 
         self.protocol("WM_DELETE_WINDOW", self._cancel)
+        device.prompter = self._prompt_human  # hybrid checks ask the tester via this window
         self._show_current()
 
     def _build_manual_buttons(self) -> None:
@@ -205,6 +212,10 @@ class CampaignRunner(tk.Toplevel):
             self._set_body(t.get("instructions", "(no instructions)"))
             self._build_manual_buttons()
 
+    def _prompt_human(self, message: str) -> bool:
+        """Called from inside a hybrid check: OK = action done, Cancel = decline."""
+        return messagebox.askokcancel("Action requise", message, parent=self)
+
     def _run_auto(self, test: dict) -> None:
         start = now_iso()
         check_name = test.get("check")
@@ -214,7 +225,7 @@ class CampaignRunner(tk.Toplevel):
             status = "FAILED"
             comment = f"unknown check {check_name!r} (available: {sorted(CHECKS)})"
         else:
-            status, comment = run_check(check_name, self.device)
+            status, comment = run_check(check_name, self.device, test.get("params"))
         self._set_body(
             f"⚙ {check_name}({self.device.host})\n\n→ {status}\n\n{comment}"
         )
@@ -243,6 +254,7 @@ class CampaignRunner(tk.Toplevel):
 
     def _finish(self) -> None:
         self.progress["value"] = len(self.tests)
+        self.device.prompter = None
         self.grab_release()
         if self.on_done:
             self.on_done(self.results)
@@ -251,6 +263,7 @@ class CampaignRunner(tk.Toplevel):
     def _cancel(self) -> None:
         if self.results and not messagebox.askyesno("Cancel", "Discard partial results and close?"):
             return
+        self.device.prompter = None
         self.grab_release()
         if self.on_done:
             self.on_done(None)
@@ -321,12 +334,16 @@ class XRayGUI(tk.Tk):
         self.host_var = tk.StringVar()
         self.adb_port_var = tk.StringVar()
         self.api_port_var = tk.StringVar()
+        self.ssh_port_var = tk.StringVar()
+        self.ssh_user_var = tk.StringVar()
+        self.ssh_key_var = tk.StringVar()
+        self.kind_filter_var = tk.StringVar(value=KIND_FILTER_ALL)
         self._devices_meta: dict = {}
         self._tests_in_view: list[dict] = []
         self._test_check_states: dict[str, bool] = {}
         self._test_results: dict[str, dict] = {}
         self._validated = False
-        self._validated_device: AndroidDevice | None = None
+        self._validated_device: Device | None = None
         self.project_var = tk.StringVar(value="TOTEX")
         self.out_path = tk.StringVar(value=str(HERE / "results.real.json"))
 
@@ -501,16 +518,52 @@ class XRayGUI(tk.Tk):
         right.grid(row=0, column=1, sticky="nsew")
         dev = ttk.LabelFrame(right, text="Device", padding=8)
         dev.pack(fill="x", pady=(0, 6))
-        ttk.Label(dev, text="Type:").grid(row=0, column=0, sticky="w")
-        self.device_combo = ttk.Combobox(dev, textvariable=self.device_key_var, state="readonly", width=18)
-        self.device_combo.grid(row=0, column=1, sticky="we", padx=4, pady=2)
+        # Kind filter — only shown when the catalog mixes several device kinds.
+        self.kind_row = ttk.Frame(dev)
+        self.kind_row.grid(row=0, column=0, columnspan=2, sticky="we", pady=(0, 4))
+        ttk.Label(self.kind_row, text="Filtre:").pack(side="left")
+        self.kind_combo = ttk.Combobox(
+            self.kind_row, textvariable=self.kind_filter_var, state="readonly", width=10
+        )
+        self.kind_combo.pack(side="left", padx=4)
+        self.kind_combo.bind("<<ComboboxSelected>>", self._on_kind_filter)
+
+        ttk.Label(dev, text="Device:").grid(row=1, column=0, sticky="w")
+        self.device_combo = ttk.Combobox(dev, state="readonly", width=24)
+        self.device_combo.grid(row=1, column=1, sticky="we", padx=4, pady=2)
         self.device_combo.bind("<<ComboboxSelected>>", self._on_device_select)
-        ttk.Label(dev, text="IP:").grid(row=1, column=0, sticky="w")
-        ttk.Entry(dev, textvariable=self.host_var, width=18).grid(row=1, column=1, sticky="we", padx=4, pady=2)
-        ttk.Label(dev, text="ADB:").grid(row=2, column=0, sticky="w")
-        ttk.Entry(dev, textvariable=self.adb_port_var, width=8).grid(row=2, column=1, sticky="w", padx=4, pady=2)
-        ttk.Label(dev, text="API:").grid(row=3, column=0, sticky="w")
-        ttk.Entry(dev, textvariable=self.api_port_var, width=8).grid(row=3, column=1, sticky="w", padx=4, pady=2)
+        ttk.Label(dev, text="IP:").grid(row=2, column=0, sticky="w")
+        ttk.Entry(dev, textvariable=self.host_var, width=18).grid(row=2, column=1, sticky="we", padx=4, pady=2)
+
+        # Transport-specific fields, one frame per kind; only the active one is shown.
+        self.kind_frames: dict[str, ttk.Frame] = {}
+        android_f = ttk.Frame(dev)
+        ttk.Label(android_f, text="ADB:").grid(row=0, column=0, sticky="w")
+        ttk.Entry(android_f, textvariable=self.adb_port_var, width=8).grid(row=0, column=1, sticky="w", padx=4, pady=2)
+        ttk.Label(android_f, text="API:").grid(row=1, column=0, sticky="w")
+        ttk.Entry(android_f, textvariable=self.api_port_var, width=8).grid(row=1, column=1, sticky="w", padx=4, pady=2)
+        self.kind_frames["android"] = android_f
+        linux_f = ttk.Frame(dev)
+        self.ssh_adv_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            linux_f, text="Options SSH (port, user, clé)",
+            variable=self.ssh_adv_var, command=self._toggle_ssh_options,
+        ).grid(row=0, column=0, columnspan=2, sticky="w", pady=2)
+        self.ssh_opts_frame = ttk.Frame(linux_f)
+        self.ssh_opts_frame.grid(row=1, column=0, columnspan=2, sticky="we")
+        ttk.Label(self.ssh_opts_frame, text="SSH:").grid(row=0, column=0, sticky="w")
+        ttk.Entry(self.ssh_opts_frame, textvariable=self.ssh_port_var, width=8).grid(row=0, column=1, sticky="w", padx=4, pady=2)
+        ttk.Label(self.ssh_opts_frame, text="User:").grid(row=1, column=0, sticky="w")
+        ttk.Entry(self.ssh_opts_frame, textvariable=self.ssh_user_var, width=18).grid(row=1, column=1, sticky="we", padx=4, pady=2)
+        ttk.Label(self.ssh_opts_frame, text="Clé:").grid(row=2, column=0, sticky="w")
+        ttk.Entry(self.ssh_opts_frame, textvariable=self.ssh_key_var, width=18).grid(row=2, column=1, sticky="we", padx=4, pady=2)
+        self.ssh_opts_frame.columnconfigure(1, weight=1)
+        self.ssh_opts_frame.grid_remove()
+        linux_f.columnconfigure(0, weight=1)
+        self.kind_frames["linux"] = linux_f
+        for f in self.kind_frames.values():
+            f.grid(row=3, column=0, columnspan=2, sticky="we")
+            f.grid_remove()
         dev.columnconfigure(1, weight=1)
 
         actions = ttk.LabelFrame(right, text="Actions", padding=8)
@@ -519,6 +572,7 @@ class XRayGUI(tk.Tk):
         self.validate_btn.pack(fill="x", pady=2)
         self.run_btn = ttk.Button(actions, text="Run tests", command=self._run_tests, state="disabled")
         self.run_btn.pack(fill="x", pady=2)
+        ttk.Button(actions, text="Reload checks", command=self._reload_checks).pack(fill="x", pady=2)
         self.validate_status_lbl = ttk.Label(actions, text="(non validé)", foreground=THEME["fg_dim"])
         self.validate_status_lbl.pack(fill="x", pady=(4, 0))
 
@@ -538,21 +592,141 @@ class XRayGUI(tk.Tk):
         log_frame = ttk.LabelFrame(outer, text="Log", padding=6)
         log_frame.pack(fill="both", expand=False)
         self.log_widget = scrolledtext.ScrolledText(
-            log_frame, height=8, state="disabled", wrap="word",
+            log_frame, height=10, wrap="word",
             bg=THEME["bg_input"], fg=THEME["fg"], insertbackground=THEME["fg"],
             selectbackground=THEME["bg_select"], selectforeground=THEME["fg"],
             font=self.font_normal, relief="flat", borderwidth=0,
         )
+        self.log_widget.tag_configure("passed", foreground=THEME["ok"])
+        self.log_widget.tag_configure("failed", foreground=THEME["err"], font=self.font_bold)
+        self.log_widget.tag_configure("todo",   foreground=THEME["fg_dim"])
+        self.log_widget.tag_configure("dim",    foreground=THEME["fg_dim"])
+        self.log_widget.tag_configure("accent", foreground=THEME["accent"])
         self.log_widget.pack(fill="both", expand=True)
+        self._make_log_readonly(self.log_widget)
 
     # ─── Logging ───
 
-    def _log(self, msg: str) -> None:
+    def _make_log_readonly(self, widget: tk.Text) -> None:
+        """Read-only *and* copyable: block edits with bindings (not state='disabled',
+        which would also kill selection & Ctrl+C), keep mouse selection, Ctrl+C,
+        Ctrl+A and a right-click Copy / Copy all menu."""
+        widget.configure(insertwidth=0)  # hide caret: it's not editable
+
+        def _block_edit(event):
+            if (event.state & 0x4) and event.keysym.lower() in ("c", "a"):
+                return None  # allow Ctrl+C / Ctrl+A
+            if event.keysym in (
+                "Left", "Right", "Up", "Down", "Home", "End", "Prior", "Next",
+                "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "Alt_R",
+            ):
+                return None  # allow navigation / modifiers
+            return "break"   # swallow anything that would edit the buffer
+
+        widget.bind("<Key>", _block_edit)
+        widget.bind("<<Paste>>", lambda e: "break")
+        widget.bind("<<Cut>>", lambda e: "break")
+        widget.bind("<Button-2>", lambda e: "break")  # X11 middle-click paste
+
+        menu = tk.Menu(widget, tearoff=0)
+        menu.add_command(label="Copy", command=lambda: self._copy_selection(widget))
+        menu.add_command(label="Copy all", command=lambda: self._copy_all(widget))
+        menu.add_separator()
+        menu.add_command(label="Select all",
+                         command=lambda: widget.tag_add("sel", "1.0", "end-1c"))
+
+        def _popup(event):
+            try:
+                menu.tk_popup(event.x_root, event.y_root)
+            finally:
+                menu.grab_release()
+
+        widget.bind("<Button-3>", _popup)
+
+    def _copy_selection(self, widget: tk.Text) -> None:
+        try:
+            text = widget.get("sel.first", "sel.last")
+        except tk.TclError:
+            return
+        self.clipboard_clear()
+        self.clipboard_append(text)
+
+    def _copy_all(self, widget: tk.Text) -> None:
+        self.clipboard_clear()
+        self.clipboard_append(widget.get("1.0", "end-1c"))
+
+    def _reload_checks(self) -> None:
+        """Hot-reload device_checks.py so edits take effect without restarting the GUI.
+
+        Checks run in-process, so after reloading the module we must rebind the
+        CHECKS / run_check names this module imported by value.
+        """
+        try:
+            importlib.reload(device_checks)
+            globals()["CHECKS"] = device_checks.CHECKS
+            globals()["run_check"] = device_checks.run_check
+        except Exception as e:  # e.g. a syntax error in device_checks.py
+            import traceback
+            self._log(f"Reload checks FAILED: {e}", "failed")
+            self._log(traceback.format_exc().strip(), "dim")
+            return
+        names = ", ".join(sorted(device_checks.CHECKS))
+        self._log(f"Checks reloaded — {len(device_checks.CHECKS)} available: {names}", "accent")
+
+    def _log(self, msg: str, tag: str | None = None) -> None:
         ts = datetime.now().strftime("%H:%M:%S")
-        self.log_widget.configure(state="normal")
-        self.log_widget.insert("end", f"[{ts}] {msg}\n")
+        self.log_widget.insert("end", f"[{ts}] ", "dim")
+        if tag:
+            self.log_widget.insert("end", f"{msg}\n", tag)
+        else:
+            self.log_widget.insert("end", f"{msg}\n")
         self.log_widget.see("end")
-        self.log_widget.configure(state="disabled")
+
+    def _log_test_result(self, key: str, status: str, comment: str) -> None:
+        """Pretty log for a test outcome — brief on PASSED/TODO, detailed on FAILED."""
+        # Look up the test in the current view to get its check name (for context)
+        check_name = None
+        for t in self._tests_in_view:
+            if t["key"] == key:
+                check_name = t.get("check")
+                break
+
+        status_tag = {
+            "PASSED": "passed", "FAILED": "failed",
+            "TODO":   "todo",   "BLOCKED": "failed", "ABORTED": "failed",
+        }.get(status, "dim")
+
+        # Header line — always the same short form, status coloured
+        ts = datetime.now().strftime("%H:%M:%S")
+        self.log_widget.insert("end", f"[{ts}] ", "dim")
+        self.log_widget.insert("end", f"{key}: ", "accent")
+        self.log_widget.insert("end", status, status_tag)
+
+        if status in ("PASSED", "TODO"):
+            # brief: append first line of comment truncated
+            first = (comment.splitlines() or [""])[0][:160]
+            if first:
+                self.log_widget.insert("end", f" — {first}\n", "dim")
+            else:
+                self.log_widget.insert("end", "\n")
+        else:
+            # FAILED / BLOCKED / ABORTED — dump full comment across indented lines
+            self.log_widget.insert("end", "\n")
+            if check_name:
+                self.log_widget.insert("end", "         check:  ", "dim")
+                self.log_widget.insert("end", f"{check_name}\n")
+            # Wrap the cause across lines
+            self.log_widget.insert("end", "         cause:  ", "dim")
+            if comment:
+                lines = comment.splitlines() or [comment]
+                self.log_widget.insert("end", f"{lines[0]}\n")
+                for extra in lines[1:]:
+                    self.log_widget.insert("end", "                 ", "dim")
+                    self.log_widget.insert("end", f"{extra}\n")
+            else:
+                self.log_widget.insert("end", "(no message)\n", "dim")
+
+        self.log_widget.see("end")
 
     # ─── File pickers ───
 
@@ -582,18 +756,15 @@ class XRayGUI(tk.Tk):
             )
             return
         self._devices_meta = devices
-        values = sorted(devices.keys())
-        self.device_combo["values"] = values
-        if values:
-            # Prefer 'axio4' (the only one with a default IP) as the initial pick.
-            initial = "axio4" if "axio4" in values else values[0]
-            self.device_combo.set(initial)
-            self._on_device_select()
+        kinds = sorted({self._kind_of(v) for v in devices.values()})
+        self.kind_combo["values"] = [KIND_FILTER_ALL] + [KIND_LABELS.get(k, k) for k in kinds]
+        self.kind_filter_var.set(KIND_FILTER_ALL)
+        if len(kinds) > 1:
+            self.kind_row.grid()
         else:
-            self.device_combo.set("")
-            self.host_var.set("")
-            self.adb_port_var.set("")
-            self.api_port_var.set("")
+            self.kind_row.grid_remove()
+        values = sorted(devices.keys())
+        self._populate_device_combo(prefer="axio4")  # the only one with a default IP
         self._test_check_states = {}
         self._test_results = {}
         self._invalidate()
@@ -613,18 +784,71 @@ class XRayGUI(tk.Tk):
 
     # ─── Device handling ───
 
+    @staticmethod
+    def _kind_of(entry: dict) -> str:
+        return entry.get("type", "android")
+
+    def _display_name(self, key: str) -> str:
+        entry = self._devices_meta[key]
+        kind = KIND_LABELS.get(self._kind_of(entry), self._kind_of(entry))
+        return f"{kind} · {entry.get('label', key)}"
+
+    def _populate_device_combo(self, prefer: str | None = None) -> None:
+        """Fill the device combo with the devices passing the kind filter."""
+        wanted = self.kind_filter_var.get()
+        keys = sorted(
+            (k for k, v in self._devices_meta.items()
+             if wanted == KIND_FILTER_ALL or KIND_LABELS.get(self._kind_of(v), self._kind_of(v)) == wanted),
+            key=self._display_name,  # grouped by kind, then label
+        )
+        self._display_to_key = {self._display_name(k): k for k in keys}
+        self.device_combo["values"] = list(self._display_to_key)
+        current = self.device_key_var.get()
+        pick = current if current in keys else (prefer if prefer in keys else (keys[0] if keys else None))
+        if pick is None:
+            self.device_key_var.set("")
+            self.device_combo.set("")
+            self._show_kind_fields(None)
+            for var in (self.host_var, self.adb_port_var, self.api_port_var,
+                        self.ssh_port_var, self.ssh_user_var, self.ssh_key_var):
+                var.set("")
+            return
+        self.device_combo.set(self._display_name(pick))
+        self._on_device_select()
+
+    def _on_kind_filter(self, *args) -> None:
+        self._populate_device_combo()
+
+    def _toggle_ssh_options(self) -> None:
+        if self.ssh_adv_var.get():
+            self.ssh_opts_frame.grid()
+        else:
+            self.ssh_opts_frame.grid_remove()
+
+    def _show_kind_fields(self, kind: str | None) -> None:
+        for k, frame in self.kind_frames.items():
+            if k == kind:
+                frame.grid()
+            else:
+                frame.grid_remove()
+
     def _on_device_select(self, *args) -> None:
-        key = self.device_key_var.get()
+        key = getattr(self, "_display_to_key", {}).get(self.device_combo.get())
         if not key or key not in self._devices_meta:
             return
+        self.device_key_var.set(key)
         entry = self._devices_meta[key]
         self.host_var.set(entry.get("host", ""))
         self.adb_port_var.set(str(entry.get("adb_port", 5555)))
         self.api_port_var.set(str(entry.get("api_port", 8200)))
+        self.ssh_port_var.set(str(entry.get("ssh_port", 22)))
+        self.ssh_user_var.set(entry.get("ssh_user", "root"))
+        self.ssh_key_var.set(entry.get("ssh_key", ""))
+        self._show_kind_fields(self._kind_of(entry))
         self._invalidate()
         self._refresh_test_list()
 
-    def _build_device_from_ui(self) -> AndroidDevice | None:
+    def _build_device_from_ui(self) -> Device | None:
         dev_key = self.device_key_var.get()
         if not dev_key or dev_key not in self._devices_meta:
             return None
@@ -632,11 +856,19 @@ class XRayGUI(tk.Tk):
         host = self.host_var.get().strip()
         if host:
             entry["host"] = host
+        # Session-only overrides of the fields shown for this device's kind.
         try:
-            if self.adb_port_var.get().strip():
-                entry["adb_port"] = int(self.adb_port_var.get().strip())
-            if self.api_port_var.get().strip():
-                entry["api_port"] = int(self.api_port_var.get().strip())
+            if self._kind_of(entry) == "linux":
+                if self.ssh_port_var.get().strip():
+                    entry["ssh_port"] = int(self.ssh_port_var.get().strip())
+                if self.ssh_user_var.get().strip():
+                    entry["ssh_user"] = self.ssh_user_var.get().strip()
+                entry["ssh_key"] = self.ssh_key_var.get().strip()
+            else:
+                if self.adb_port_var.get().strip():
+                    entry["adb_port"] = int(self.adb_port_var.get().strip())
+                if self.api_port_var.get().strip():
+                    entry["api_port"] = int(self.api_port_var.get().strip())
         except ValueError:
             return None
         try:
@@ -659,9 +891,12 @@ class XRayGUI(tk.Tk):
             self._update_sel_count()
             return
         dev_key = self.device_key_var.get()
+        kind = self._kind_of(self._devices_meta.get(dev_key, {}))
         tests = [
             t for t in self.catalog.get("tests", [])
-            if "applies_to" not in t or (dev_key and dev_key in t["applies_to"])
+            if ("applies_to" not in t or (dev_key and dev_key in t["applies_to"]))
+            # via the module so a "Reload checks" is picked up
+            and device_checks.test_supports(t, kind)
         ]
         self._tests_in_view = tests
         new_states = {}
@@ -882,32 +1117,45 @@ class XRayGUI(tk.Tk):
         if device is None:
             self._set_validated(False, "Device / IP / ports invalides.")
             return
-        # Pre-flight: ping + ADB connect.
+        # Pre-flight: ping + transport connect (adb connect / ssh).
         self.validate_btn.configure(state="disabled")
         self.validate_status_lbl.configure(text="… vérification connexion en cours …", foreground=THEME["fg_dim"])
         self._log(f"Validation: {len(selected)} test(s) sélectionnés, device {device.label} @ {device.host}")
 
         def worker() -> None:
-            ok, msg = device.ensure_connected()
-            self.after(0, lambda: self._on_validation_done(device, selected, ok, msg))
+            res = device.check_connection()
+            self.after(0, lambda: self._on_validation_done(device, selected, res))
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def _on_validation_done(self, device: AndroidDevice, selected: list[dict], ok: bool, msg: str) -> None:
+    def _on_validation_done(self, device: Device, selected: list[dict], res: ConnCheck) -> None:
         self.validate_btn.configure(state="normal")
-        self._log(f"  {msg}")
-        if ok:
+        self._log(f"  {res.message}")
+        if res.ok:
             self._validated_device = device
             self._set_validated(True, f"{len(selected)} test(s) prêts sur {device.host}")
-        else:
-            self._set_validated(False, f"Connexion KO: {msg[:60]}")
-            if messagebox.askyesno(
-                "Connexion KO",
-                f"{msg}\n\nMarquer la sélection comme validée quand même ? "
-                "(Les tests auto échoueront sans device, les manuels resteront possibles.)",
-            ):
-                self._validated_device = device
-                self._set_validated(True, f"validé manuellement (device unreachable)")
+            return
+        self._set_validated(False, f"Connexion KO: {res.message[:60]}")
+        if res.hint:
+            self._log(res.hint, "dim")
+        body = res.message
+        if res.hint:
+            body += f"\n\n{res.hint}"
+        title = "Connexion refusée (authentification SSH)" if res.code == "auth" else "Connexion KO"
+        if res.code == "auth":
+            # Put the fix on the clipboard so it can be pasted straight into a terminal.
+            cmd = getattr(device, "_copy_id_command", lambda: "")()
+            if cmd:
+                self.clipboard_clear()
+                self.clipboard_append(cmd)
+                body += f"\n\n(Commande copiée dans le presse-papiers : {cmd})"
+        if messagebox.askyesno(
+            title,
+            f"{body}\n\nMarquer la sélection comme validée quand même ? "
+            "(Les tests auto échoueront sans device, les manuels resteront possibles.)",
+        ):
+            self._validated_device = device
+            self._set_validated(True, "validé manuellement (device unreachable)")
 
     def _run_tests(self) -> None:
         if not self._validated or self._validated_device is None:
@@ -927,7 +1175,7 @@ class XRayGUI(tk.Tk):
                 f"(ex: reboot du device, peuvent prendre plusieurs minutes chacun) :\n\n"
                 f"  {slow_keys}\n\n"
                 "Ils vont :\n"
-                "  • couper la connexion ADB temporairement\n"
+                "  • couper la connexion au device (ADB/SSH) temporairement\n"
                 "  • réinitialiser l'état du device (logcat, brightness, etc.)\n"
                 "  • ralentir la campagne d'environ 5-10 min par test slow\n\n"
                 "Continuer ?",
@@ -948,18 +1196,22 @@ class XRayGUI(tk.Tk):
             "status": status, "comment": comment,
             "start": now_iso(), "finish": now_iso(),
         }
-        # Marshal back to UI thread.
-        self.after(0, lambda: (self._redraw_leaf(key), self._log(f"  {key}: {status} — {(comment.splitlines() or [''])[0][:120]}")))
+        # Marshal back to UI thread — redraw the row + log the outcome
+        self.after(0, lambda: (self._redraw_leaf(key), self._log_test_result(key, status, comment)))
 
     def _on_campaign_done(self, results: dict[str, dict] | None) -> None:
         if results is None:
-            self._log("Campagne annulée.")
+            self._log("Campagne annulée.", tag="dim")
             return
         # Already filled live via per_test_cb; just final counts.
         n_pass = sum(1 for r in self._test_results.values() if r["status"] == "PASSED")
         n_fail = sum(1 for r in self._test_results.values() if r["status"] == "FAILED")
         n_todo = sum(1 for r in self._test_results.values() if r["status"] == "TODO")
-        self._log(f"Campagne terminée — PASSED={n_pass} FAILED={n_fail} TODO={n_todo}")
+        overall_tag = "failed" if n_fail else ("passed" if n_pass else "todo")
+        self._log(
+            f"Campagne terminée — PASSED={n_pass} FAILED={n_fail} TODO={n_todo}",
+            tag=overall_tag,
+        )
 
     # ─── JSON generation ───
 

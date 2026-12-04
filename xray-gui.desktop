@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=XRay Results Importer
+Comment=Non-regression test runner + XRay Cloud upload pipeline
+GenericName=Test Runner
+Exec=python3 /home/mathilde.landouar/xray-results-import/xray_gui.py
+Path=/home/mathilde.landouar/xray-results-import
+Icon=applications-development
+Terminal=false
+Categories=Development;Utility;
+Keywords=xray;jira;test;non-regression;flowbird;
+StartupNotify=true

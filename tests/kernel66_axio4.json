@@ -1,0 +1,410 @@
+{
+  "summary": "Kernel 6.6 non-regression (BSP svn9868)",
+  "project": "TOTEX",
+  "devices": {
+    "axio4_k66": {
+      "label": "Axio4 Android 8 - kernel 6.6.157",
+      "type": "android",
+      "model": "axio4",
+      "host": "10.42.0.237",
+      "adb_port": 5555,
+      "api_port": 8200
+    }
+  },
+  "tests": [
+    {
+      "key": "KRN66-01",
+      "name": "Kernel 6.6 is running (uname)",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "smoke"
+      ],
+      "type": "auto",
+      "check": "check_kernel_version",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "Verify uname -r reports the 6.6 kernel installed by the BSP snapshot.",
+      "params": {
+        "expected_kernel": "6.6"
+      }
+    },
+    {
+      "key": "KRN66-02",
+      "name": "Android boot completes (sys.boot_completed)",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "boot"
+      ],
+      "type": "auto",
+      "check": "check_device_booted",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "sys.boot_completed must be 1."
+    },
+    {
+      "key": "KRN66-03",
+      "name": "Boot time is below 120 s",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "boot"
+      ],
+      "type": "auto",
+      "check": "check_boot_time",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "boot_completed reached in less than 120 s according to dmesg."
+    },
+    {
+      "key": "KRN66-04",
+      "name": "Bootlog is present and has no UNKNOWN entry",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "boot"
+      ],
+      "type": "auto",
+      "check": "check_bootlog_integrity",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "/dev/pkn_bootlog non-empty and without UNKNOWN."
+    },
+    {
+      "key": "KRN66-05",
+      "name": "No kernel oops/panic/lockup/OOM/storage error in dmesg",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "stability"
+      ],
+      "type": "auto",
+      "check": "check_dmesg_kernel_health",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "dmesg has no panic, oops, BUG, call trace, lockup, RCU stall, OOM or eMMC/EXT4 error."
+    },
+    {
+      "key": "KRN66-06",
+      "name": "No LogExporter error in logcat",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "logs"
+      ],
+      "type": "auto",
+      "check": "check_log_exporter_errors",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "No 'E LogExporter' line in logcat."
+    },
+    {
+      "key": "KRN66-07",
+      "name": "RTC is readable and in sync with system clock",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "rtc"
+      ],
+      "type": "auto",
+      "check": "check_rtc_system_clock",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "rtc0 (m41t80) within 120 s of system time.",
+      "params": {
+        "tolerance_s": 120
+      }
+    },
+    {
+      "key": "KRN66-08",
+      "name": "eMMC health indicators are normal",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "storage"
+      ],
+      "type": "auto",
+      "check": "check_emmc_health",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "life_time <= 0x05 and pre_eol_info = 0x01."
+    },
+    {
+      "key": "KRN66-09",
+      "name": "Mounts present and /data write/read-back integrity",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "storage"
+      ],
+      "type": "auto",
+      "check": "check_storage_rw",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "Write 8 MB to /data, drop caches, compare md5.",
+      "params": {
+        "size_mb": 8
+      }
+    },
+    {
+      "key": "KRN66-10",
+      "name": "Ethernet link is up at 100 Mbps or more without errors",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "network"
+      ],
+      "type": "auto",
+      "check": "check_ethernet_link",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "eth0 up, IPv4, no rx/tx errors, negotiated speed >= 100 Mbps.",
+      "params": {
+        "min_speed_mbps": 100
+      }
+    },
+    {
+      "key": "KRN66-11",
+      "name": "Device answers ping from the test PC",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "network"
+      ],
+      "type": "auto",
+      "check": "check_ping",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "ICMP reachability."
+    },
+    {
+      "key": "KRN66-12",
+      "name": "Device reaches the internet (8.8.8.8)",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "network"
+      ],
+      "type": "auto",
+      "check": "check_ping_internet",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "Routing and DNS-free reachability from the device."
+    },
+    {
+      "key": "KRN66-13",
+      "name": "All expected USB devices enumerate",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "usb"
+      ],
+      "type": "auto",
+      "check": "check_usb_enumeration",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "Hub, Axio4 companion, Wi-Fi module, Opticon barcode reader and EG25-G modem enumerate.",
+      "params": {
+        "expected": [
+          "0424:2514",
+          "2f8f:0003",
+          "1618:9116",
+          "065a:a002",
+          "2c7c:0125",
+          "1d6b:0002"
+        ]
+      }
+    },
+    {
+      "key": "KRN66-14",
+      "name": "Expected tty/i2c/rtc/mmc/watchdog nodes exist in /dev",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "drivers"
+      ],
+      "type": "auto",
+      "check": "check_serial_nodes",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "ttymxc0-3, ttyACM0, ttyUSB0, cdc-wdm0, i2c-1/2, rtc0, mmcblk0/1, watchdog0."
+    },
+    {
+      "key": "KRN66-15",
+      "name": "Touchscreen is registered and firmware is up to date",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "touchscreen"
+      ],
+      "type": "auto",
+      "check": "check_touchscreen_firmware",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "EETI touch input present, fw_state = uptodate."
+    },
+    {
+      "key": "KRN66-16",
+      "name": "SoC temperature and memory are sane",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "stability"
+      ],
+      "type": "auto",
+      "check": "check_soc_health",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "Temperature < 85 C, MemAvailable >= 15%, both CPUs online.",
+      "params": {
+        "max_c": 85
+      }
+    },
+    {
+      "key": "KRN66-17",
+      "name": "GPIO ignition input is readable",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "gpio"
+      ],
+      "type": "auto",
+      "check": "check_gpio_ign",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "/sys/pkn_links/gpio/ign/value readable."
+    },
+    {
+      "key": "KRN66-18",
+      "name": "GPIO xout_1 read/write round trip",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "gpio"
+      ],
+      "type": "auto",
+      "check": "check_gpio_xout_rw",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "Toggle xout_1 and read it back."
+    },
+    {
+      "key": "KRN66-19",
+      "name": "Brightness API POST/GET round trip",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "display"
+      ],
+      "type": "auto",
+      "check": "check_brightness_api_roundtrip",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "Backlight setting through the 8200 API."
+    },
+    {
+      "key": "KRN66-20",
+      "name": "SAM1 is detected",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "contactless"
+      ],
+      "type": "auto",
+      "check": "check_sam1_detected",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "SAM1 answers through the device API."
+    },
+    {
+      "key": "KRN66-21",
+      "name": "Dallas iButton is read",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "dallas",
+        "needs-ibutton"
+      ],
+      "type": "auto",
+      "check": "check_dallas_read",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "Requires an iButton presented on the reader."
+    },
+    {
+      "key": "KRN66-22",
+      "name": "Ignition configuration API returns 0 or 1",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "ignition",
+        "needs-config"
+      ],
+      "type": "auto",
+      "check": "check_ignition_api",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "Requires the device configuration (useIgnition) to be provisioned."
+    },
+    {
+      "key": "KRN66-23",
+      "name": "5 min CPU soak: no reboot, no kernel error",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "stability",
+        "slow"
+      ],
+      "type": "auto",
+      "check": "check_soak_stability",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "Two busy loops for 300 s, then dmesg re-checked.",
+      "params": {
+        "duration_s": 300,
+        "stress_workers": 2
+      }
+    },
+    {
+      "key": "KRN66-24",
+      "name": "Reboot: A4C boot confirm is accepted, no second reboot",
+      "tags": [
+        "non-reg",
+        "kernel",
+        "boot",
+        "reboot",
+        "slow"
+      ],
+      "type": "auto",
+      "check": "check_boot_confirm_reboot",
+      "applies_to": [
+        "axio4_k66"
+      ],
+      "description": "Full reboot; the A4C must not reboot the device again within 60 s."
+    }
+  ]
+}
