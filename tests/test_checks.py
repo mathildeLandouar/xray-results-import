@@ -440,7 +440,7 @@ class ReportTests(unittest.TestCase):
             folder = report.write_reports(self.RESULTS, self.TESTS, Path(tmp), campaign="C", device_key="axio 2",
                                           device_info={"label": "Axio2", "host": "1.2.3.4", "kernel": "5.4"})
             names = {p.name for p in folder.iterdir()}
-            self.assertEqual(names, {"report.html", "report.md", "results.json", "results.csv"})
+            self.assertEqual(names - {"report.pdf"}, {"report.html", "report.md", "results.json", "results.csv"})  # pdf only if Chrome is installed
             page = (folder / "report.html").read_text(encoding="utf-8")
             self.assertNotIn("<script>", page)          # comments are escaped
             self.assertIn("&lt;script&gt;", page)
