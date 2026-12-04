@@ -98,6 +98,7 @@
       "type": "manual",
       "instructions": "1. Brancher le câble série (USB-UART) entre la station de test et le port debug du device\n2. Identifier le port sur la station (ex: `ls /dev/ttyUSB*`)\n3. Lancer picocom, par exemple :\n   picocom /dev/ttyUSB0 -b 115200\n4. Vérifier qu'un prompt shell (ou des logs) apparaît dans le terminal\n5. Taper une commande (ex: `uname -a`) et vérifier la réponse\n6. Quitter picocom : Ctrl-A puis Ctrl-X",
       "automated_partially_by": [
+        "AUTO-A4-SER-01",
         "AUTO-SER-01"
       ],
       "why_manual": "observation ou action humaine requise (voir instructions)"
@@ -147,6 +148,7 @@
       ],
       "instructions": "1. Note the current date/time\n2. Power off and unplug the device for 30s\n3. Power it on and verify date/time persisted",
       "automated_partially_by": [
+        "AUTO-A4-RTC-01",
         "AUTO-RTC-01"
       ],
       "why_manual": "observation ou action humaine requise (voir instructions)"
@@ -183,6 +185,7 @@
       ],
       "instructions": "1. Open maintenance app and navigate to Sound test\n2. Verify all tones play correctly through the speaker",
       "automated_partially_by": [
+        "AUTO-A4-AUD-01",
         "AUTO-AUD-01"
       ],
       "why_manual": "observation ou action humaine requise (voir instructions)"
@@ -258,6 +261,7 @@
       ],
       "instructions": "1. Plug a debug cable on the device\n2. In a terminal, run: picocom -b 115200 /dev/ttyUSB0\n   Expected: the device login prompt is displayed\n3. Enter the login and password\n   Expected: access to the device and to the debug logs",
       "automated_partially_by": [
+        "AUTO-A4-SER-01",
         "AUTO-SER-01"
       ],
       "why_manual": "observation ou action humaine requise (voir instructions)"
@@ -318,6 +322,7 @@
       ],
       "instructions": "Check that the LEDs are on and show the right colors in nominal cases:\n- Blue when in service\n- Green when a card is validated\n- Red when validation fails, or when the device is in Maintenance or Out of service\nExpected: each action on the device turns the right LED color on",
       "automated_partially_by": [
+        "AUTO-A4-LED-01",
         "AUTO-LED-01"
       ],
       "why_manual": "observation ou action humaine requise (voir instructions)"
@@ -358,6 +363,7 @@
       ],
       "instructions": "Read:\n1. Go to /sys/bus/w1/23****/eeprom and cat the eeprom\n   Expected: information is displayed\nWrite:\n2. On the device, run: pap-device-demo-minimals\n3. Set data in the different fields and validate\n4. cat /sys/bus/w1/23****/eeprom again\n   Expected: the information entered previously is displayed",
       "automated_partially_by": [
+        "AUTO-A4-DAL-01",
         "AUTO-DAL-01"
       ],
       "why_manual": "observation ou action humaine requise (voir instructions)"
@@ -378,6 +384,7 @@
       ],
       "instructions": "Provoke a power failure, either by turning the ignition off (feature must be enabled) or by unplugging the power cable. In the device, run:\n  cat /sys/class/power_supply/external/ign\n  cat /sys/class/power_supply/supercap/status\nExpected:\n- during a power failure (cable unplugged): 0 / Discharging\n- when the ignition is turned off: 0 / Full\n- device on, no power failure: 1 / Full",
       "automated_partially_by": [
+        "AUTO-A4-PWR-01",
         "AUTO-PWR-01"
       ],
       "why_manual": "observation ou action humaine requise (voir instructions)"
@@ -398,6 +405,7 @@
       ],
       "instructions": "1. Modify the data_hub key screen.backlight.brightness\n2. Auto mode: check that screen.backlight.auto is True, then hide / light the brightness sensor\nExpected: the screen brightness changes",
       "automated_partially_by": [
+        "AUTO-A4-DISP-01",
         "AUTO-DISP-01"
       ],
       "why_manual": "observation ou action humaine requise (voir instructions)"

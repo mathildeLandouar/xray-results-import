@@ -905,6 +905,241 @@
         "axio2"
       ],
       "description": "Ping 8.8.8.8 from the device."
+    },
+    {
+      "key": "AUTO-A4-RTC-01",
+      "name": "[RTC] System time written to RTC and read back",
+      "tags": [
+        "non-reg",
+        "rtc"
+      ],
+      "type": "auto",
+      "check": "check_rtc_write_readback",
+      "applies_to": [
+        "axio4"
+      ],
+      "description": "hwclock -w -u then rtc0 matches the system clock. Surviving a power cycle remains manual.",
+      "xray_ref": [
+        "TOTEX-2879"
+      ]
+    },
+    {
+      "key": "AUTO-A4-AUD-01",
+      "name": "[Sound] Sound card registered with playback and capture",
+      "tags": [
+        "non-reg",
+        "audio"
+      ],
+      "type": "auto",
+      "check": "check_audio_devices",
+      "applies_to": [
+        "axio4"
+      ],
+      "description": "ALSA card (SGTL5000) with PCM playback and capture nodes. Audible tones remain manual.",
+      "params": {
+        "min_cards": 1
+      },
+      "xray_ref": [
+        "TOTEX-2882"
+      ]
+    },
+    {
+      "key": "AUTO-A4-DISP-01",
+      "name": "[Display] Backlight sysfs write/read-back",
+      "tags": [
+        "non-reg",
+        "display"
+      ],
+      "type": "auto",
+      "check": "check_backlight_sysfs",
+      "applies_to": [
+        "axio4"
+      ],
+      "description": "main_backlight accepts a value and reads it back; the original is restored. Visual result remains manual.",
+      "params": {
+        "node": "/sys/class/backlight/main_backlight"
+      },
+      "xray_ref": [
+        "TOTEX-35148"
+      ]
+    },
+    {
+      "key": "AUTO-A4-PWR-01",
+      "name": "[Power] Supercap and external supply nodes readable",
+      "tags": [
+        "non-reg",
+        "power"
+      ],
+      "type": "auto",
+      "check": "check_power_supply",
+      "applies_to": [
+        "axio4"
+      ],
+      "description": "supercap (capacity 0-100) and external supply exposed. A real power-failure test remains manual.",
+      "params": {
+        "expected": [
+          "supercap",
+          "external"
+        ]
+      },
+      "xray_ref": [
+        "TOTEX-35147"
+      ]
+    },
+    {
+      "key": "AUTO-A4-LED-01",
+      "name": "[LEDs] LED class devices exposed and readable",
+      "tags": [
+        "non-reg",
+        "leds"
+      ],
+      "type": "auto",
+      "check": "check_leds_sysfs",
+      "applies_to": [
+        "axio4"
+      ],
+      "description": "At least 5 LEDs under /sys/class/leds (front/extra multicolor, debug), brightness readable. Colors remain manual.",
+      "params": {
+        "min_count": 5
+      },
+      "xray_ref": [
+        "TOTEX-35142"
+      ]
+    },
+    {
+      "key": "AUTO-A4-SER-01",
+      "name": "[Serial] /dev/pkn_links/serial symlinks present and not dangling",
+      "tags": [
+        "non-reg",
+        "serial"
+      ],
+      "type": "auto",
+      "check": "check_serial_symlinks",
+      "applies_to": [
+        "axio4"
+      ],
+      "description": "Console, GPS, modem, barcode and A4C debug symlinks resolve. The cable/picocom session remains manual.",
+      "params": {
+        "expected": [
+          "console",
+          "gps",
+          "modem_at",
+          "barcode",
+          "a4c_debug"
+        ]
+      },
+      "xray_ref": [
+        "TOTEX-2872",
+        "TOTEX-35138"
+      ]
+    },
+    {
+      "key": "AUTO-A4-DAL-01",
+      "name": "[Dallas] 1-wire eeprom is readable",
+      "tags": [
+        "non-reg",
+        "dallas"
+      ],
+      "type": "auto",
+      "check": "check_dallas_eeprom_read",
+      "applies_to": [
+        "axio4"
+      ],
+      "description": "1-wire family 23 eeprom found under /sys/bus/w1 and readable (read half of the Dallas test).",
+      "xray_ref": [
+        "TOTEX-35144"
+      ]
+    },
+    {
+      "key": "AUTO-A4-SYS-01",
+      "name": "[System] Parkeon services are running",
+      "tags": [
+        "non-reg",
+        "system"
+      ],
+      "type": "auto",
+      "check": "check_processes_running",
+      "applies_to": [
+        "axio4"
+      ],
+      "description": "Platform, base, maintenance, Dallas, A1000 and LEDs hub services are in ps.",
+      "params": {
+        "processes": [
+          "com.parkeon.platform",
+          "com.parkeon.base",
+          "com.parkeon.app.maintenance",
+          "com.parkeon.periphs.dallas",
+          "com.parkeon.periphs.pknA1000",
+          "com.parkeon.periphs.leds.ledshub"
+        ]
+      }
+    },
+    {
+      "key": "AUTO-A4-SYS-02",
+      "name": "[System] No active alarm in /state",
+      "tags": [
+        "non-reg",
+        "system",
+        "api"
+      ],
+      "type": "auto",
+      "check": "check_api_alarms",
+      "applies_to": [
+        "axio4"
+      ],
+      "description": "GET /state: alarms tree is empty."
+    },
+    {
+      "key": "AUTO-A4-SYS-03",
+      "name": "[System] Flash partitions present",
+      "tags": [
+        "non-reg",
+        "system",
+        "storage"
+      ],
+      "type": "auto",
+      "check": "check_storage_partitions",
+      "applies_to": [
+        "axio4"
+      ],
+      "description": "MTD (fram, flash, id) and mmcblk0/mmcblk1 partitions (/system, /vendor, /cache, /data) exist.",
+      "params": {
+        "mtd": [
+          "mainboard-fram-bootlog",
+          "mainboard-fram-user",
+          "mainboard-flash",
+          "mainboard-id"
+        ],
+        "block": [
+          "mmcblk0",
+          "mmcblk1",
+          "mmcblk1p5",
+          "mmcblk1p7",
+          "mmcblk1p8",
+          "mmcblk1p9"
+        ]
+      }
+    },
+    {
+      "key": "AUTO-A4-SYS-04",
+      "name": "[System] Hardware drivers probed",
+      "tags": [
+        "non-reg",
+        "system",
+        "drivers"
+      ],
+      "type": "auto",
+      "check": "check_dmesg_contains",
+      "applies_to": [
+        "axio4"
+      ],
+      "description": "Ethernet MAC and audio codec drivers bound (dmesg/bootlog).",
+      "params": {
+        "patterns": [
+          "fec 2188000.ethernet",
+          "sgtl5000"
+        ]
+      }
     }
   ]
 }
